@@ -1,0 +1,10 @@
+# Netlify settings: no build step, publish this folder as-is
+[build]
+  publish = "."
+  command = ""
+
+# let browsers cache the map files; they rarely change
+[[headers]]
+  for = "/borders/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"

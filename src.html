@@ -418,6 +418,8 @@ $('#sres').onclick=e=>{const b=e.target.closest('[data-find]');if(!b)return;cons
   YEAR=it.y0;if(location.hash==='#map'){setYear(it.y0);focusItem(it)}else{if(location.hash!=='#timeline')location.hash='timeline';if(!TL.built)buildTL();scrollToYear(it.y0)}openItem(it.id)};
 
 /* ---------- MAP ---------- */
+// map data is built into the page when EMBED exists (single-file version), otherwise loaded beside it
+const getJSON=u=>window.EMBED&&EMBED[u]?Promise.resolve(EMBED[u]):fetch(u).then(r=>r.json());
 const M={ready:false,t:d3.zoomIdentity,play:false,show:{j:true,w:true,pp:true,b:true}};
 // Historical borders: one snapshot file per year; the map uses the latest snapshot at or before the current year.
 const SNAP=["100", "1000", "1100", "1200", "1279", "1300", "1400", "1492", "1500", "1530", "1600", "1650", "1700", "1715", "1783", "1800", "1815", "1880", "1900", "1914", "1920", "1930", "1938", "1945", "1960", "1994", "200", "2000", "2010", "300", "400", "500", "600", "700", "800", "900", "bc1", "bc100", "bc1000", "bc1500", "bc200", "bc2000", "bc300", "bc323", "bc400", "bc500", "bc700"].map(k=>({k,y:k.startsWith('bc')?1-(+k.slice(2)):+k})).sort((a,b)=>a.y-b.y);
@@ -426,7 +428,7 @@ const BC={};
 const grp=n=>/United Kingdom|British/.test(n)?'British Empire':n;
 function rewind(g){const fix=p=>{if(d3.geoArea({type:'Polygon',coordinates:p})>2*Math.PI)p.forEach(r=>r.reverse())};
   g.features.forEach(f=>{const x=f.geometry;if(!x)return;if(x.type==='Polygon')fix(x.coordinates);else if(x.type==='MultiPolygon')x.coordinates.forEach(fix)});return g}
-function loadSnap(s){if(!s||BC[s.k])return;BC[s.k]='loading';fetch('borders/'+s.k+'.json').then(r=>r.json()).then(g=>{rewind(g);g.features=g.features.filter(f=>f.geometry);g.features.forEach(f=>f.g=f.properties.n);BC[s.k]=g;draw()}).catch(()=>{delete BC[s.k]})}
+function loadSnap(s){if(!s||BC[s.k])return;BC[s.k]='loading';getJSON('borders/'+s.k+'.json').then(g=>{rewind(g);g.features=g.features.filter(f=>f.geometry);g.features.forEach(f=>f.g=f.properties.n);BC[s.k]=g;draw()}).catch(()=>{delete BC[s.k]})}
 const hue=n=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%3600;return h/10};
 // A drawing context for d3.geoPath that rounds each ring's corners with curves through edge midpoints
 function smoothCtx(ctx){let pts=null;const flush=()=>{if(!pts||pts.length<3){pts=null;return}const n=pts.length,m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
@@ -458,9 +460,9 @@ function initMap(){
   $('#zout').onclick=()=>d3.select(cv).transition().duration(300).call(M.zoom.scaleBy,1/1.8);
   $('#zfit').onclick=()=>fitME(true);
   $('#mapf').onclick=e=>{const b=e.target.closest('[data-mk]');if(!b)return;M.show[b.dataset.mk]=!M.show[b.dataset.mk];b.classList.toggle('on',M.show[b.dataset.mk]);draw()};
-  fetch('land.json').then(r=>r.json()).then(g=>{M.land=g;draw()}).catch(()=>{});
-  fetch('rivers.json').then(r=>r.json()).then(g=>{M.rivers=g;draw()}).catch(()=>{});
-  fetch('lakes.json').then(r=>r.json()).then(g=>{M.lakes=rewind(g);draw()}).catch(()=>{});
+  getJSON('land.json').then(g=>{M.land=g;draw()}).catch(()=>{});
+  getJSON('rivers.json').then(g=>{M.rivers=g;draw()}).catch(()=>{});
+  getJSON('lakes.json').then(g=>{M.lakes=rewind(g);draw()}).catch(()=>{});
   mapResize();fitME(false);if(M.focus){focusItem(M.focus);M.focus=null}
 }
 function mapResize(){const cv=M.cv,r=devicePixelRatio||1;cv.width=cv.clientWidth*r;cv.height=cv.clientHeight*r;M.ctx.setTransform(r,0,0,r,0,0);
