@@ -23,6 +23,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--j);outline-offset:2px}
 h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.08;margin:0}
 .he{font-family:var(--heb);direction:rtl;unicode-bidi:isolate}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -40,6 +41,7 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.08;margin:0}
 #tabs{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:26px;padding:4px;z-index:30;box-shadow:0 6px 24px #0000001a}
 #tabs button{border:0;background:none;border-radius:22px;padding:10px 20px;font-size:14px;color:var(--mut)}
 #tabs button.on{background:var(--chip);color:var(--ink);font-weight:500}
+@media(max-width:480px){#tabs button{padding:10px 13px}}
 .view{position:fixed;top:58px;left:0;right:0;bottom:0;display:none}
 .view.on{display:block}
 .pill{border:1px solid var(--line);background:var(--panel);border-radius:20px;padding:7px 13px;font-size:13px;min-height:36px}
@@ -53,7 +55,7 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.08;margin:0}
   <div id="now" aria-live="polite"><b id="nowAm">2448</b><span id="nowCe">1313 BCE</span></div>
   <button id="sbtn" aria-label="Search">⌕ <span>Search</span></button>
 </header>
-<nav id="tabs"><button data-v="timeline">Timeline</button><button data-v="map">Map</button><button data-v="about">About</button></nav>
+<nav id="tabs"><button data-v="timeline">Timeline</button><button data-v="map">Map</button><button data-v="browse">Browse</button><button data-v="about">About</button></nav>
 
 <style>
 #v-timeline{overflow-y:auto;overflow-x:hidden}
@@ -81,6 +83,8 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.08;margin:0}
 .card:hover b,.card.sel b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 .card.hl{background:var(--hl)}
 .card.dim{opacity:.35}
+.card.flash{animation:flash 2.8s ease-out}
+@keyframes flash{0%,40%{background:var(--hl);box-shadow:0 0 0 8px var(--hl)}100%{background:transparent;box-shadow:0 0 0 0 transparent}}
 .era{position:absolute;width:var(--cw);z-index:1;font-family:var(--serif);font-style:italic;font-size:15px;color:var(--mut);padding-bottom:2px;border-bottom:1px solid var(--line);pointer-events:none}
 .era.L{text-align:right}
 .card,.era{z-index:1}
@@ -138,6 +142,58 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.08;margin:0}
     <select id="mspeed" aria-label="Speed"><option value="6">Slow</option><option value="20" selected>Normal</option><option value="60">Fast</option></select>
   </div>
 </section>
+
+<style>
+#v-browse{overflow:auto;padding:22px 16px 150px}
+#bwrap{max-width:860px;margin:0 auto}
+#bwrap h1{font-size:40px;margin-bottom:4px}
+#bwrap>p{color:var(--mut);margin:0 0 14px}
+#bbar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;position:sticky;top:-22px;background:var(--bg);padding:10px 0;z-index:2}
+#bq{flex:1 1 220px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:20px;padding:8px 14px;background:var(--panel);color:var(--ink);min-height:40px}
+#bcount{font-size:12.5px;color:var(--mut);margin:4px 0 6px}
+.bh{font-family:var(--serif);font-size:24px;margin:22px 0 4px;display:flex;gap:10px;align-items:baseline}
+.bh small{font-family:var(--sans);font-size:12px;color:var(--mut)}
+.brow{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.brow:hover{background:var(--chip)}
+.brow .bd{font-size:12.5px;color:var(--mut);line-height:1.3}
+.brow b{font-family:var(--serif);font-weight:500;font-size:19px;display:block;line-height:1.15}
+.brow small{color:var(--mut);font-size:12.5px}
+.brow i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.cadd{border:1px solid var(--line);background:var(--panel);border-radius:16px;min-height:34px;padding:4px 11px;font-size:12.5px;color:var(--mut);white-space:nowrap}
+.cadd.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media(max-width:560px){.brow{grid-template-columns:minmax(0,1fr) auto}.brow .bd{grid-column:1;grid-row:2}.brow .bn{grid-column:1;grid-row:1}.brow .cadd{grid-column:2;grid-row:1/3}}
+</style>
+<section class="view" id="v-browse"><div id="bwrap">
+  <h1>Everything on the timeline</h1>
+  <p>Every person, event and period. Tap one for details, or add it to Compare to measure the years between things.</p>
+  <div id="bbar">
+    <input id="bq" placeholder="Filter by name" autocomplete="off" aria-label="Filter by name">
+    <div class="seg" id="bkind" role="group" aria-label="Kind"><button data-v="all" class="on">All</button><button data-v="pp">People</button><button data-v="ev">Events</button><button data-v="per">Periods</button></div>
+    <div class="seg" id="bside" role="group" aria-label="Side"><button data-v="all" class="on">Both</button><button data-v="j">Jewish</button><button data-v="w">World</button></div>
+    <div class="seg" id="bsort" role="group" aria-label="Order"><button data-v="time" class="on">By time</button><button data-v="az">A–Z</button></div>
+  </div>
+  <div id="bcount"></div>
+  <div id="blist"></div>
+</div></section>
+
+<style>
+#cmp{position:fixed;left:50%;transform:translateX(-50%);bottom:78px;z-index:31;width:min(900px,calc(100% - 24px));background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px 10px 8px 14px;display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;box-shadow:0 8px 28px #0000002a}
+#cmp .t{font-size:12px;color:var(--mut);font-weight:600}
+#cmplist{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1 1 300px}
+.cc{display:inline-flex;align-items:center;border:1.5px solid var(--c);border-radius:16px;background:var(--bg)}
+.cc button{border:0;background:none;padding:4px 4px 4px 11px;font-size:13px;min-height:32px}
+.cc .cx{padding:4px 10px 4px 6px;color:var(--mut)}
+.gap{font-family:var(--serif);font-size:16px;color:var(--ink);padding:0 2px;white-space:nowrap}
+.gap::before{content:'←';color:var(--mut);margin-right:4px}.gap::after{content:'→';color:var(--mut);margin-left:4px}
+#cmp .hint{font-size:12.5px;color:var(--mut)}
+#cmp .btns{display:flex;gap:6px}
+body.cmpon #mtime{bottom:160px}
+body.cmpon #mapzoom{bottom:240px}
+body.cmpon #mcred{bottom:232px}
+body.cmpon #v-timeline #tl,body.cmpon #blist{margin-bottom:230px}
+@media(max-width:640px){body.cmpon #zbar{bottom:176px}}
+</style>
+<div id="cmp" hidden><span class="t">Compare</span><div id="cmplist"></div><div class="btns"><button class="pill" data-cv="timeline">On timeline</button><button class="pill" data-cv="map">On map</button><button class="pill" id="cmpx">Clear</button></div></div>
 
 <style>
 #v-about{overflow:auto;padding:30px 20px 140px}
@@ -694,19 +750,21 @@ let YEAR=yr("a2448");
 function showYear(y){YEAR=y;$('#nowAm').textContent=am(y);const era=EB.find(e=>y>=e.y0&&y<e.y1);$('#nowCe').textContent=ceL(y)+(era?' · '+era.l:'')}
 
 /* ---------- routing ---------- */
-const views=['timeline','map','about'];
+const views=['timeline','map','browse','about'];
 function route(){let v=location.hash.slice(1);if(!views.includes(v))v='timeline';
   $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   if(v==='timeline'){if(!TL.built)buildTL();else if(TL.pendingYear!=null){scrollToYear(TL.pendingYear,false);TL.pendingYear=null}}
-  if(v==='map'){mapOpen()}}
+  if(v==='map'){mapOpen()}
+  if(v==='browse'&&!$('#blist').innerHTML)renderBrowse()}
 addEventListener('hashchange',route);
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)location.hash=b.dataset.v};
 
 /* ---------- TIMELINE ---------- */
 // Zoom is continuous: px per year. Fewer, more important items are shown as you zoom out.
-const PXMIN=0.5,PXMAX=22;
+const PXMIN=0.15,PXMAX=22;
 const pxOf=v=>PXMIN*Math.pow(PXMAX/PXMIN,v/100), vOf=px=>Math.log(px/PXMIN)/Math.log(PXMAX/PXMIN)*100;
-const TL={px:1.6,kind:'all',built:false,sel:null,pair:null,hover:null,hcache:{}};
+const TL={px:1.6,kind:'all',built:false,sel:null,hover:null,hcache:{}};
+const CMP=[];
 const TOP=36;
 const ty=y=>TOP+(Math.max(y,DMIN)-DMIN)*TL.px;
 const maxPAt=px=>px<1.3?1:(px<4?2:3);
@@ -725,7 +783,8 @@ function buildTL(){
     for(let t=Math.ceil((DMIN-1)/st)*st;t<=DMAX;t+=st){if(t===0||(cls&&t%step===0))continue;o+=`<div class="tick ${cls}" style="top:${ty(t<0?t+1:t)}px;left:${spine+8}px">${t<0?-t+' BCE':t}</div>`}
     return o};
   h+=tickRow(step,'');if(mstep)h+=tickRow(mstep,'min');
-  const want=ALL.filter(it=>it.p<=maxP&&(TL.kind==='all'||TL.kind===it.type));
+  const must=new Set([TL.sel,...CMP].filter(Boolean));
+  const want=ALL.filter(it=>must.has(it.id)||(it.p<=maxP&&(TL.kind==='all'||TL.kind===it.type)));
   h+=want.map(it=>`<button class="card ${it.k==='j'?'L':'R'} ${it.type} p${it.p}" data-id="${it.id}" style="visibility:hidden"><span class="d">${esc(dateLine(it))}</span><b>${esc(it.name)}</b></button>`).join('');
   h+=EA.map((e,i)=>`<div class="era L" data-era="a${i}" style="visibility:hidden">${esc(e.l)}</div>`).join('')+EW.map((e,i)=>`<div class="era R" data-era="w${i}" style="visibility:hidden">${esc(e.l)}</div>`).join('');
   host.innerHTML=`<svg class="lay" id="lay" width="${W}" height="${H}"></svg>`+h;
@@ -734,13 +793,16 @@ function buildTL(){
   const free=(side,a,b)=>occ[side].every(([c,d])=>b<=c||a>=d);
   const place=(hh,side,y,maxShift)=>{for(let s=0;s<=maxShift;s+=4){const a=y+s,b=a+hh+6;if(free(side,a,b)){occ[side].push([a,b]);return a}}return null};
   const pos=(el,side,t)=>{el.style.top=t+'px';el.style[side==='L'?'right':'left']=(side==='L'?W-spine+gut:spine+gut)+'px';el.style.visibility=''};
-  $$('#tl .era').forEach(el=>{const k=el.dataset.era,side=k[0]==='a'?'L':'R',e=(side==='L'?EA:EW)[+k.slice(1)];const t=place(el.offsetHeight,side,Math.max(ty(e.y0),TOP)+4,0);if(t==null)el.remove();else pos(el,side,t)});
   const cards=$$('#tl .card').map(el=>({el,it:BY[el.dataset.id]}));
   cards.forEach(c=>c.h=hc[c.it.id]??(hc[c.it.id]=c.el.offsetHeight));
-  cards.sort((a,b)=>a.it.p-b.it.p||(b.it.y1-b.it.y0)-(a.it.y1-a.it.y0)||a.it.y0-b.it.y0);
+  cards.sort((a,b)=>must.has(b.it.id)-must.has(a.it.id)||a.it.p-b.it.p||(b.it.y1-b.it.y0)-(a.it.y1-a.it.y0)||a.it.y0-b.it.y0);
   const lines=[];
-  cards.forEach(({el,it,h:hh})=>{const side=it.k==='j'?'L':'R',y=ty(it.y0);const t=place(hh,side,y-9,it.p===1?(phone?220:120):(phone?36:26));
-    if(t==null){el.remove();return}pos(el,side,t);lines.push({it,y,t,side})});
+  // items you've selected or are comparing get their spot first, then era names, then everything else
+  const placeCard=({el,it,h:hh})=>{const side=it.k==='j'?'L':'R',y=ty(it.y0);const t=place(hh,side,y-9,must.has(it.id)?400:(it.p===1?(phone?220:120):(phone?36:26)));
+    if(t==null){el.remove();return}pos(el,side,t);lines.push({it,y,t,side})};
+  cards.filter(c=>must.has(c.it.id)).forEach(placeCard);
+  $$('#tl .era').forEach(el=>{const k=el.dataset.era,side=k[0]==='a'?'L':'R',e=(side==='L'?EA:EW)[+k.slice(1)];const t=place(el.offsetHeight,side,Math.max(ty(e.y0),TOP)+4,0);if(t==null)el.remove();else pos(el,side,t)});
+  cards.filter(c=>!must.has(c.it.id)).forEach(placeCard);
   // duration bars: lifespans and periods get a lane beside the year line
   const lanes={L:Array.from({length:NL},()=>[]),R:Array.from({length:NL},()=>[])};
   lines.filter(l=>l.it.type==='pp'||l.it.y1-l.it.y0>=1).sort((a,b)=>a.it.p-b.it.p||a.it.y0-b.it.y0).forEach(l=>{
@@ -760,13 +822,11 @@ function drawLay(){
   EB.forEach(e=>{const a=ty(Math.max(e.y0,DMIN)),b=ty(Math.min(e.y1,DMAX));s+=`<line x1="${spine}" x2="${spine}" y1="${a}" y2="${b-1}" stroke="${GC[e.c]}" stroke-width="3"/>`});
   s+=`<line x1="${spine}" x2="${spine}" y1="${ty(DMIN)}" y2="${ty(EB[0].y0)}" stroke="var(--line)" stroke-width="3"/>`;
   s+=`<text x="${spine}" y="${ty(TODAY)+22}" text-anchor="middle" font-family="var(--serif)" font-size="15" fill="var(--mut)">today</text>`;
-  if(TL.pair){const [A,B]=TL.pair.map(i=>BY[i]);const a=ty(Math.min(A.y0,B.y0)),b=ty(Math.max(A.y0,B.y0)),x=spine;
-    s+=`<rect x="${x-46}" y="${a}" width="92" height="${b-a}" fill="var(--hl)" opacity=".55"/>`;
-    const gap=Math.abs(Math.round(A.y0)-Math.round(B.y0));
-    s+=`<g><rect x="${x-58}" y="${(a+b)/2-16}" width="116" height="32" rx="16" fill="var(--ink)"/><text x="${x}" y="${(a+b)/2+6}" text-anchor="middle" font-family="var(--serif)" font-size="18" fill="var(--bg)">${nf(gap)} years</text></g>`;}
+  const CL=cmpSorted();
+  if(CL.length>1){const a=ty(CL[0].y0),b=ty(CL[CL.length-1].y0);s+=`<rect x="${spine-46}" y="${a}" width="92" height="${b-a}" fill="var(--hl)" opacity=".55"/>`}
   TL.lines.forEach(({it,y,t,side,lane})=>{
     const c=it.k==='j'?(it.type==='pp'?(GC[it.g]||'var(--j)'):'var(--j)'):'var(--w)';
-    const on=TL.sel===it.id||TL.hover===it.id||(TL.pair&&TL.pair.includes(it.id));
+    const on=TL.sel===it.id||TL.hover===it.id||CMP.includes(it.id);
     const x1=side==='L'?spine-gut+6:spine+gut-6,cy=t+(it.p===1?24:21);
     if(lane!=null){const x=laneX(side,lane),a=ty(it.y0),b=Math.max(ty(it.y1),a+4),w=on?LW:LW*0.62;
       s+=`<rect x="${x-w/2}" y="${a}" width="${w}" height="${b-a}" rx="${w/2}" fill="${c}" opacity="${on?1:(it.type==='pp'?.5:.35)}"/>`;
@@ -776,8 +836,12 @@ function drawLay(){
       s+=`<path d="M${spine} ${y} L${side==='L'?spine-10:spine+10} ${y} L${x1} ${cy}" fill="none" stroke="${c}" stroke-opacity="${on?1:.4}" stroke-width="${on?2:1}"/>`;
       s+=`<circle cx="${spine}" cy="${y}" r="${it.p===1?5:4}" fill="${it.type==='pp'?'var(--bg)':c}" stroke="${it.type==='pp'?c:'var(--bg)'}" stroke-width="2"/>`;}
   });
+  // compare: a line at each item's year and the gap between neighbours
+  CL.forEach((it,i)=>{const y=ty(it.y0);s+=`<line x1="${spine-46}" x2="${spine+46}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="1.5"/>`;
+    if(i){const y0=ty(CL[i-1].y0),m=(y0+y)/2,g=Math.round(it.y0)-Math.round(CL[i-1].y0);
+      if(y-y0>30)s+=`<rect x="${spine-48}" y="${m-14}" width="96" height="28" rx="14" fill="var(--ink)"/><text x="${spine}" y="${m+5}" text-anchor="middle" font-family="var(--serif)" font-size="16" fill="var(--bg)">${nf(g)} years</text>`}});
   svg.innerHTML=s;
-  $$('#tl .card').forEach(el=>{el.classList.toggle('sel',TL.sel===el.dataset.id);el.classList.toggle('hl',!!(TL.pair&&TL.pair.includes(el.dataset.id)))});
+  $$('#tl .card').forEach(el=>{el.classList.toggle('sel',TL.sel===el.dataset.id);el.classList.toggle('hl',CMP.includes(el.dataset.id))});
 }
 function scrollToYear(y,smooth=true,frac=0.42){const v=$('#v-timeline');const off=$('#tlbar').offsetHeight;v.scrollTo({top:ty(y)+off-(v.clientHeight-off)*frac,behavior:smooth?'smooth':'auto'})}
 function centerYear(){const v=$('#v-timeline'),off=$('#tlbar').offsetHeight;const yy=v.scrollTop-off+(v.clientHeight-off)*0.42;return Math.max(DMIN,Math.min(TODAY,DMIN+(yy-TOP)/TL.px))}
@@ -797,7 +861,7 @@ let rsT;addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(()=>{if(
 /* ---------- DRAWER ---------- */
 function openItem(id,from){
   const it=BY[id];if(!it)return;
-  TL.sel=id;TL.pair=null;if(TL.built)drawLay();
+  TL.sel=id;if(TL.built)drawLay();if(M.ready)draw();
   const col=it.k==='j'?'var(--j)':'var(--w)';
   const kind=it.type==='pp'?(it.k==='j'?'Jewish history · person':'World history · person'):(it.k==='j'?'Jewish history · event':'World history · event');
   const c=it.c?'c. ':'';
@@ -815,7 +879,7 @@ function openItem(id,from){
   if(it.hy0!=null)b+=`<p class="note">Most historians date this to <b>${ceL(it.hy0)}</b>, ${nf(Math.abs(it.y0-it.hy0))} years ${it.y0>it.hy0?'earlier':'later'} than the traditional count. <a href="#about">Why?</a></p>`;
   if(it.act)b+=`<p class="note">We don't know exact birth and death years, so these are roughly the years of ${esc(it.name)}'s leadership.</p>`;
   b+=`<p style="color:var(--mut);font-size:13.5px">${it.type==='pp'?'Born ':''}${nf(ago)} years ago. ${rel(it)}</p>`;
-  b+=`<div class="acts"><button class="pill" data-act="map">See it on the map</button>${from!=='tl'?`<button class="pill" data-act="tl">Find it on the timeline</button>`:''}</div>`;
+  b+=`<div class="acts"><button class="pill" data-act="tl">Show on timeline</button><button class="pill" data-act="map">Show on map</button><button class="pill" data-act="cmp">${CMP.includes(id)?'Remove from compare':'Add to compare'}</button></div>`;
   if(it.type==='pp'){const co=PEOPLE.filter(p=>p!==it&&p.y0<=it.y1&&p.y1>=it.y0).sort((a,b)=>a.p-b.p||a.y0-b.y0).slice(0,16).sort((a,b)=>a.y0-b.y0);
     b+=`<h4>Lived at the same time</h4><div class="chips">${co.map(p=>`<button class="chip" data-open="${p.id}">${esc(p.n)}</button>`).join('')||'<span style="color:var(--mut)">No one else in this timeline.</span>'}</div>`}
   else{const y=it.y0,al=PEOPLE.filter(p=>y>=p.y0&&y<=p.y1).sort((a,b)=>a.p-b.p).slice(0,16);
@@ -824,22 +888,58 @@ function openItem(id,from){
   $('#drawer').dataset.id=id;
 }
 function rel(it){const out=[];[['sinai','Matan Torah'],['churban2','the destruction of the Second Beit HaMikdash']].forEach(([id,l])=>{const a=BY[id];if(a===it)return;const d=Math.round(it.y0-a.y0);if(d)out.push(`${nf(Math.abs(d))} years ${d>0?'after':'before'} ${l}`)});return out.length?'That is '+out.join(', and ')+'.':''}
-function closeDrawer(){$('#drawer').classList.remove('on');TL.sel=null;if(TL.built)drawLay()}
+function closeDrawer(){$('#drawer').classList.remove('on');TL.sel=null;if(TL.built)drawLay();if(M.ready)draw()}
 $('#dx').onclick=closeDrawer;
 document.addEventListener('click',e=>{
+  const ca=e.target.closest('[data-cadd]');if(ca){cmpToggle(ca.dataset.cadd);return}
+  const cx=e.target.closest('[data-cmpx]');if(cx){cmpToggle(cx.dataset.cmpx);return}
+  const cv=e.target.closest('[data-cv]');if(cv){showCompare(cv.dataset.cv);return}
   const o=e.target.closest('[data-open]');if(o){openItem(o.dataset.open);return}
-  const a=e.target.closest('[data-act]');if(a){const it=BY[$('#drawer').dataset.id];
-    if(a.dataset.act==='map'){M.focus=it;setYear(it.y0);location.hash='map';if(M.ready)focusItem(it)}
-    else{YEAR=it.y0;if(location.hash!=='#timeline'&&location.hash!==''){TL.pendingYear=it.y0;location.hash='timeline'}else scrollToYear(it.y0)}
-    if(innerWidth<700&&a.dataset.act!=='map')closeDrawer()}});
+  const a=e.target.closest('[data-act]');if(a){const id=$('#drawer').dataset.id;
+    if(a.dataset.act==='cmp'){cmpToggle(id);return}
+    goTo(id,a.dataset.act==='map'?'map':'timeline');if(innerWidth<700)closeDrawer()}});
+$('#cmpx').onclick=()=>{CMP.length=0;M.cmpView=false;cmpRender()};
+
+/* ---------- GO TO an item, with a highlight so it's easy to spot ---------- */
+function flashCard(id){const el=$(`#tl .card[data-id="${id}"]`);if(!el)return;el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}
+function goTo(id,view){const it=BY[id];if(!it)return;view=view||(location.hash==='#map'?'map':'timeline');
+  if(view==='map'){M.flash={id,t0:performance.now()};setYear(it.y0);M.focus=it;if(location.hash!=='#map')location.hash='map';else{focusItem(it);M.focus=null}flashLoop()}
+  else{TL.sel=id;YEAR=it.y0;TL.pendingYear=null;if(!$(`#tl .card[data-id="${id}"]`))TL.built=false;
+    if(location.hash!=='#timeline'&&location.hash!=='')location.hash='timeline';
+    setTimeout(()=>{if(!TL.built)buildTL();scrollToYear(it.y0,true);setTimeout(()=>flashCard(id),450)},40)}
+  openItem(id,view==='map'?'map':'tl')}
+function flashLoop(){const st=()=>{if(!M.flash)return;if(M.ready)draw();if(performance.now()-M.flash.t0<3600)requestAnimationFrame(st);else{M.flash=null;if(M.ready)draw()}};requestAnimationFrame(st)}
+
+/* ---------- COMPARE several items ---------- */
+function cmpSorted(){return CMP.map(i=>BY[i]).filter(Boolean).sort((a,b)=>a.y0-b.y0)}
+function cmpToggle(id){const i=CMP.indexOf(id);if(i>=0)CMP.splice(i,1);else{if(CMP.length>=6)CMP.shift();CMP.push(id)}if(!CMP.length)M.cmpView=false;cmpRender()}
+function cmpRender(){const on=CMP.length>0;$('#cmp').hidden=!on;document.body.classList.toggle('cmpon',on);
+  const L=cmpSorted();let h='';
+  L.forEach((it,i)=>{if(i)h+=`<span class="gap">${nf(Math.round(it.y0)-Math.round(L[i-1].y0))} yrs</span>`;
+    h+=`<span class="cc" style="--c:${it.k==='j'?'var(--j)':'var(--w)'}"><button data-open="${it.id}">${esc(it.name)}</button><button class="cx" data-cmpx="${it.id}" aria-label="Remove ${esc(it.name)}">✕</button></span>`});
+  if(L.length===1)h+=`<span class="hint">Add another person or event to see how many years apart they are.</span>`;
+  if(L.length>2)h+=`<span class="hint">${nf(Math.round(L[L.length-1].y0)-Math.round(L[0].y0))} years from first to last</span>`;
+  $('#cmplist').innerHTML=h;
+  const b=$('[data-act="cmp"]'),d=$('#drawer').dataset.id;if(b&&d)b.textContent=CMP.includes(d)?'Remove from compare':'Add to compare';
+  $$('[data-cadd]').forEach(x=>{const inn=CMP.includes(x.dataset.cadd);x.classList.toggle('on',inn);x.textContent=inn?'✓ Comparing':'+ Compare'});
+  if(TL.built){if(CMP.some(i=>!$(`#tl .card[data-id="${i}"]`))){YEAR=Math.round(centerYear());buildTL()}else drawLay()}
+  if(M.ready)draw()}
+function showCompare(view){const L=cmpSorted();if(!L.length)return;
+  if(view==='map'){M.cmpView=true;const go=()=>{if(!M.ready){setTimeout(go,60);return}
+      const lls=L.map(it=>{const k=it.type==='ev'?it.at:locAt(it,it.y0);return [PLACES[k][1],PLACES[k][0]]});
+      setYear(L[L.length-1].y0);zoomToLL(lls.length>1?lls:[[lls[0][0]-8,lls[0][1]-5],[lls[0][0]+8,lls[0][1]+5]],10,true);draw()};
+    if(location.hash!=='#map')location.hash='map';go();return}
+  const a=L[0].y0,b=L[L.length-1].y0,gap=Math.max(b-a,15);
+  TL.px=Math.max(PXMIN,Math.min(PXMAX,($('#v-timeline').clientHeight-320)*0.8/gap));TL.kind='all';syncSeg();TL.built=false;YEAR=(a+b)/2;TL.pendingYear=null;
+  if(location.hash!=='#timeline')location.hash='timeline';
+  setTimeout(()=>{if(!TL.built)buildTL();scrollToYear((a+b)/2,true,0.48);setTimeout(()=>L.forEach(it=>flashCard(it.id)),450)},40)}
 addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#search').classList.contains('on'))closeSearch();else closeDrawer()}
   if(e.key==='/'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();openSearch()}});
 
 /* ---------- MIX-UPS & ABOUT ---------- */
 $('#mixlist').innerHTML=MIXUPS.map((m,i)=>{const A=BY[m.a],B=BY[m.b];return `<button data-mix="${i}"><b>${esc(m.t)}</b><span>${esc(m.f)}</span><em>${nf(Math.abs(Math.round(B.y0)-Math.round(A.y0)))} yrs</em></button>`}).join('');
 $('#mixlist').onclick=e=>{const b=e.target.closest('[data-mix]');if(!b)return;const m=MIXUPS[+b.dataset.mix],A=BY[m.a],B=BY[m.b];
-  const gap=Math.abs(B.y0-A.y0);TL.px=Math.max(PXMIN,Math.min(PXMAX,($('#v-timeline').clientHeight-200)*0.6/Math.max(gap,20)));TL.kind='all';syncSeg();TL.built=false;YEAR=(A.y0+B.y0)/2;location.hash='timeline';
-  setTimeout(()=>{if(!TL.built)buildTL();TL.sel=null;TL.pair=[m.a,m.b];drawLay();const v=$('#v-timeline');if(ty(Math.max(A.y0,B.y0))-ty(Math.min(A.y0,B.y0))<v.clientHeight*0.7)scrollToYear((A.y0+B.y0)/2,true,0.5);else scrollToYear(Math.min(A.y0,B.y0),true,0.2)},30)};
+  CMP.length=0;CMP.push(m.a,m.b);M.cmpView=false;cmpRender();showCompare('timeline')};
 $('#spanYears').textContent=nf(TODAY-yr('a1948'));
 {const rows=[['Rashi',BY.rashi.y0],['Matan Torah',BY.sinai.y0],['Avraham',BY.avraham.y0],['Great Pyramid',-2559]];const max=TODAY-(-2559);
  $('#scalebars').innerHTML=rows.map(([l,y])=>`<div><span>${l}</span><i style="width:${(TODAY-y)/max*100}%;${l==='Great Pyramid'?'background:var(--w)':''}" title="${nf(TODAY-y)} years ago"></i></div>`).join('')+`<p style="font-size:12.5px;color:var(--mut);margin:2px 0 0">The Great Pyramid's date (about 2560 BCE) is the historians' estimate.</p>`}
@@ -849,10 +949,28 @@ function openSearch(){$('#search').classList.add('on');$('#sin').value='';$('#sr
 function closeSearch(){$('#search').classList.remove('on')}
 $('#sbtn').onclick=openSearch;$('#search').onclick=e=>{if(e.target.id==='search')closeSearch()};
 $('#sin').oninput=()=>{const q=$('#sin').value.trim().toLowerCase();if(q.length<2){$('#sres').innerHTML='';return}
-  $('#sres').innerHTML=ALL.filter(it=>(it.name+' '+(it.he||'')).toLowerCase().includes(q)).slice(0,20).map(it=>`<button data-find="${it.id}">${esc(it.name)}<small>${it.type==='pp'?'Person':'Event'} · ${esc(dateLine(it))}</small></button>`).join('')||'<p style="padding:14px 18px;color:var(--mut)">Nothing found.</p>'};
-$('#sres').onclick=e=>{const b=e.target.closest('[data-find]');if(!b)return;const it=BY[b.dataset.find];closeSearch();
-  if(it.p>maxPAt(TL.px)||(TL.kind!=='all'&&TL.kind!==it.type)){TL.px=Math.max(TL.px,[0,1.6,4.2,9][it.p]);TL.kind='all';syncSeg();TL.built=false}
-  YEAR=it.y0;if(location.hash==='#map'){setYear(it.y0);focusItem(it)}else{if(location.hash!=='#timeline')location.hash='timeline';if(!TL.built)buildTL();scrollToYear(it.y0)}openItem(it.id)};
+  $('#sres').innerHTML=ALL.filter(it=>(it.name+' '+(it.he||'')).toLowerCase().includes(q)).slice(0,20).map(it=>`<button data-find="${it.id}">${esc(it.name)}<small>${kindOf(it)} · ${esc(dateLine(it))}</small></button>`).join('')||'<p style="padding:14px 18px;color:var(--mut)">Nothing found.</p>'};
+$('#sres').onclick=e=>{const b=e.target.closest('[data-find]');if(!b)return;closeSearch();goTo(b.dataset.find,location.hash==='#map'?'map':'timeline')};
+const kindOf=it=>it.type==='pp'?'Person':(it.y1>it.y0?'Period':'Event');
+
+/* ---------- BROWSE ---------- */
+const B={q:'',kind:'all',side:'all',sort:'time'};
+function renderBrowse(){
+  const q=B.q.trim().toLowerCase();
+  let L=ALL.filter(it=>(B.side==='all'||it.k===B.side)&&(B.kind==='all'||(B.kind==='pp'?it.type==='pp':B.kind==='per'?(it.type==='ev'&&it.y1>it.y0):(it.type==='ev'&&it.y1===it.y0)))&&(!q||(it.name+' '+(it.he||'')+' '+(it.info||'')).toLowerCase().includes(q)));
+  L.sort(B.sort==='az'?(a,b)=>a.name.localeCompare(b.name):(a,b)=>a.y0-b.y0||a.name.localeCompare(b.name));
+  const head=it=>{if(B.sort==='az')return [it.name[0].toUpperCase(),''];
+    const y=Math.round(it.y0);if(y<=0){const c=Math.floor((1-y)/100)*100;const a=1-(c+99),b=1-c;return [`${c?c+'s':'1–99'} BCE`,`Jewish years ${am(a)}–${am(b)}`]}
+    const c=Math.floor(y/100)*100;return [c?`${c}s`:'1–99 CE',`Jewish years ${am(Math.max(c,1))}–${am(c+99)}`]};
+  let last='',h='';
+  L.forEach(it=>{const [hh,sub]=head(it);if(hh!==last){h+=`<div class="bh">${esc(hh)}<small>${esc(sub)}</small></div>`;last=hh}
+    const where=it.type==='ev'?PLACES[it.at][2]:PLACES[it.locs[0][1]][2];
+    h+=`<div class="brow" data-open="${it.id}"><span class="bd">${esc(dateLine(it))}</span><span class="bn"><b>${esc(it.name)}</b><small><i style="background:${it.k==='j'?'var(--j)':'var(--w)'}"></i>${it.k==='j'?'Jewish':'World'} · ${kindOf(it)} · ${esc(where)}</small></span><button class="cadd${CMP.includes(it.id)?' on':''}" data-cadd="${it.id}">${CMP.includes(it.id)?'✓ Comparing':'+ Compare'}</button></div>`});
+  $('#blist').innerHTML=h||'<p style="color:var(--mut)">Nothing matches.</p>';
+  $('#bcount').textContent=`${L.length} of ${ALL.length}`;
+}
+$('#bq').oninput=e=>{B.q=e.target.value;renderBrowse()};
+[['bkind','kind'],['bside','side'],['bsort','sort']].forEach(([id,k])=>$('#'+id).onclick=e=>{const b=e.target.closest('button');if(!b)return;B[k]=b.dataset.v;$$('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));renderBrowse()});
 
 /* ---------- MAP ---------- */
 // map data is built into the page when EMBED exists (single-file version), otherwise loaded beside it
@@ -1006,6 +1124,20 @@ function draw(){
       const t=p.n,w=ctx.measureText(t).width;
       for(const [dx,dy] of [[10,8+i*17],[10,-8-i*17],[-14-w,8+i*17],[-14-w,-8-i*17]]){const b=[x+dx-3,y+dy-9,x+dx+w+3,y+dy+9];if(over(b))continue;boxes.push(b);ctx.fillStyle=halo;ctx.fillRect(b[0],b[1],b[2]-b[0],18);ctx.fillStyle=c;ctx.fillText(t,x+dx,y+dy+1);hit.push({x:(b[0]+b[2])/2,y:y+dy,r:Math.max(10,w/2),id:p.id,box:b});break}});
     hit.push({x,y,r:7,id:list[0].id})});
+  // compare: numbered stops in time order, joined by a dashed line
+  if(CMP.length&&M.cmpView){const L=cmpSorted(),pts=L.map(it=>{const k=it.type==='ev'?it.at:locAt(it,it.y0);return {it,ll:[PLACES[k][1],PLACES[k][0]]}});
+    if(pts.length>1){ctx.beginPath();path({type:'LineString',coordinates:pts.map(p=>p.ll)});ctx.setLineDash([6,5]);ctx.strokeStyle=ink;ctx.lineWidth=1.8;ctx.stroke();ctx.setLineDash([])}
+    pts.forEach((p,i)=>{const [x,y]=proj(p.ll);ctx.beginPath();ctx.arc(x,y,11,0,7);ctx.fillStyle=ink;ctx.fill();ctx.fillStyle=land;ctx.font='600 12px Inter,sans-serif';ctx.textAlign='center';ctx.fillText(i+1,x,y+.5);
+      const lab=`${p.it.name} · ${p.it.k==='j'?am(p.it.y0)+' · ':''}${ceL(p.it.y0)}`;ctx.font='600 13px Inter,sans-serif';ctx.textAlign='left';const w=ctx.measureText(lab).width;
+      for(const [dx,dy] of [[16,0],[16,-21],[16,21],[-20-w,0],[-20-w,-21]]){const b=[x+dx-4,y+dy-10,x+dx+w+4,y+dy+10];if(over(b))continue;boxes.push(b);ctx.fillStyle=halo;ctx.fillRect(b[0],b[1],b[2]-b[0],20);ctx.fillStyle=ink;ctx.fillText(lab,x+dx,y+dy+1);break}
+      hit.push({x,y,r:12,id:p.it.id})});
+    ctx.textAlign='center'}
+  // the item you jumped to (or have open) gets a ring and its name; it pulses for a few seconds
+  {const fl=M.flash&&performance.now()-M.flash.t0<3600?M.flash:null,hid=fl?fl.id:($('#drawer').classList.contains('on')?$('#drawer').dataset.id:null);
+   if(hid&&BY[hid]){const it=BY[hid],k=it.type==='ev'?it.at:locAt(it,Math.max(it.y0,Math.min(it.y1,Y))),[x,y]=proj([PLACES[k][1],PLACES[k][0]]);const gold=dk?'#f2be50':'#b97f00';
+     if(fl){const t=(performance.now()-fl.t0)/1000,ph=(t*0.9)%1;ctx.beginPath();ctx.arc(x,y,10+ph*34,0,7);ctx.strokeStyle=gold;ctx.globalAlpha=1-ph;ctx.lineWidth=3;ctx.stroke();ctx.globalAlpha=1}
+     ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.lineWidth=3;ctx.strokeStyle=gold;ctx.stroke();ctx.beginPath();ctx.arc(x,y,3.5,0,7);ctx.fillStyle=gold;ctx.fill();
+     ctx.font='600 14px Inter,sans-serif';ctx.textAlign='left';const w=ctx.measureText(it.name).width;ctx.fillStyle=gold;ctx.beginPath();ctx.roundRect(x+13,y-27,w+14,23,6);ctx.fill();ctx.fillStyle=dk?'#151412':'#ffffff';ctx.fillText(it.name,x+20,y-15);ctx.textAlign='center'}}
   M.hit=hit;
   // captions for what just happened
   const recent=EVENTS.filter(e=>M.show[e.k]&&e.p<=2&&e.y0<=Y+0.5&&e.y0>Y-8).sort((a,b)=>b.y0-a.y0).slice(0,2);
