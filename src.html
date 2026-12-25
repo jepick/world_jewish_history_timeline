@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dor LeDor</title>
+<meta name="claude:search" content="A to-scale vertical timeline of Jewish history beside world history, from Avraham to today, for students. Scroll down through time with three zoom levels, open any event or person for details, and switch to a map view that plays history forward. Pale paper look with serif headings, like a museum timeline.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Frank+Ruhl+Libre:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Pale archive paper; tekhelet blue for Jewish history, warm clay for world history. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f5f3ee,#151412);--panel:light-dark(#ffffff,#1f1d1a);--ink:light-dark(#1e1c19,#ece8e0);--mut:light-dark(#77726a,#a29c91);
+--line:light-dark(#e3dfd6,#34312c);--chip:light-dark(#ece9e2,#2a2824);
+--j:light-dark(#2f5d8a,#8cb6e0);--band:.075;--w:light-dark(#9a5b38,#d9a27f);--hl:light-dark(#f3e3b5,#4a3d1c);
+--serif:'Cormorant Garamond',Georgia,serif;--sans:Inter,system-ui,sans-serif;--heb:'Frank Ruhl Libre','Times New Roman',serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--band:.075}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--band:.075}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--j);outline-offset:2px}
+h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.08;margin:0}
+.he{font-family:var(--heb);direction:rtl;unicode-bidi:isolate}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{position:fixed;top:0;left:0;right:0;height:58px;display:flex;align-items:center;gap:12px;padding:0 16px;z-index:30;background:var(--bg);border-bottom:1px solid var(--line)}
+#brand{font-family:var(--serif);font-style:italic;font-size:24px;line-height:1}
+#brand small{font-family:var(--sans);font-style:normal;font-size:11px;color:var(--mut);display:block;margin-top:3px}
+#now{margin-left:auto;text-align:right;line-height:1.15}
+#now b{font-family:var(--serif);font-weight:500;font-size:22px}
+#now span{display:block;font-size:11.5px;color:var(--mut)}
+#sbtn{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:22px;height:40px;padding:0 14px;color:var(--mut)}
+@media(max-width:560px){#sbtn span{display:none}#brand small{display:none}}
+#tabs{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:26px;padding:4px;z-index:30;box-shadow:0 6px 24px #0000001a}
+#tabs button{border:0;background:none;border-radius:22px;padding:10px 20px;font-size:14px;color:var(--mut)}
+#tabs button.on{background:var(--chip);color:var(--ink);font-weight:500}
+.view{position:fixed;top:58px;left:0;right:0;bottom:0;display:none}
+.view.on{display:block}
+.pill{border:1px solid var(--line);background:var(--panel);border-radius:20px;padding:7px 13px;font-size:13px;min-height:36px}
+.pill.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:20px;background:var(--panel);padding:3px}
+.seg button{border:0;background:none;border-radius:16px;padding:6px 13px;font-size:13px;color:var(--mut);min-height:32px}
+.seg button.on{background:var(--ink);color:var(--bg)}
+</style>
+<header id="top">
+  <div id="brand">Dor LeDor<small>Jewish and world history, drawn to scale</small></div>
+  <div id="now" aria-live="polite"><b id="nowAm">2448</b><span id="nowCe">1313 BCE</span></div>
+  <button id="sbtn" aria-label="Search">⌕ <span>Search</span></button>
+</header>
+<nav id="tabs"><button data-v="timeline">Timeline</button><button data-v="map">Map</button><button data-v="about">About</button></nav>
+
+<style>
+#v-timeline{overflow-y:auto;overflow-x:hidden}
+#tlbar{position:sticky;top:0;z-index:10;background:var(--bg);padding:10px 16px 0}
+#tlctl{max-width:1100px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center}
+#tlctl .hint{font-size:12px;color:var(--mut)}
+#cols{max-width:1100px;margin:8px auto 0;display:grid;grid-template-columns:1fr 132px 1fr;border-bottom:1px solid var(--line);padding-bottom:8px}
+#cols h3{font-size:22px}
+#cols h3:first-child{text-align:right;color:var(--j)}
+#cols h3:last-child{color:var(--w)}
+#tl{position:relative;max-width:1100px;margin:0 auto 140px}
+#zbar{position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:12;display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:8px 6px;box-shadow:0 6px 20px #00000014}
+#zbar button{width:36px;height:36px;border-radius:50%;border:0;background:var(--chip);font-size:18px}
+#zr{writing-mode:vertical-lr;direction:rtl;height:min(240px,34vh);width:28px;accent-color:var(--ink)}
+#zinfo{position:absolute;right:52px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--mut);white-space:nowrap;background:var(--bg);padding:2px 6px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}
+#zbar:hover #zinfo,#zbar:focus-within #zinfo{opacity:1}
+@media(max-width:640px){#zbar{right:6px;top:auto;bottom:84px;transform:none;padding:6px 4px}#zr{height:120px}#zbar button{width:32px;height:32px}}
+#tl svg.lay{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.card{position:absolute;width:var(--cw);padding:3px 0;border:0;background:none;text-align:left;cursor:pointer;border-radius:8px}
+.card.L{text-align:right}
+.card .d{display:block;font-size:12px;color:var(--mut);line-height:1.3}
+.card b{display:block;font-family:var(--serif);font-weight:500;font-size:20px;line-height:1.12}
+.card.pp b{font-size:18px;font-style:italic}
+.card.p1 b{font-size:22px;font-weight:600}
+.card:hover b,.card.sel b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.card.hl{background:var(--hl)}
+.card.dim{opacity:.35}
+.era{position:absolute;width:var(--cw);z-index:1;font-family:var(--serif);font-style:italic;font-size:15px;color:var(--mut);padding-bottom:2px;border-bottom:1px solid var(--line);pointer-events:none}
+.era.L{text-align:right}
+.card,.era{z-index:1}
+.tick{position:absolute;padding:2px 4px;text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 6px var(--bg);font-family:var(--serif);font-size:15px;color:var(--mut);line-height:1;transform:translateY(-50%);white-space:nowrap}
+.tick.L{text-align:right}
+.tick.min{font-size:12px;opacity:.7}
+@media(max-width:640px){#cols{grid-template-columns:1fr 84px 1fr}.tick{font-size:11px!important}#cols h3{font-size:18px}.card b{font-size:16px}.card.p1 b{font-size:17px}.card.pp b{font-size:15px}.tick{font-size:13px}.era{font-size:13px}}
+</style>
+<section class="view" id="v-timeline">
+  <div id="tlbar">
+    <div id="tlctl">
+      <div class="seg" id="kinds" role="group" aria-label="Show"><button data-k="all">Everything</button><button data-k="ev">Events</button><button data-k="pp">People</button></div>
+    </div>
+    <div id="cols"><h3>Jewish history</h3><div></div><h3>World history</h3></div>
+  </div>
+  <div id="tl"></div>
+  <div id="zbar" role="group" aria-label="Zoom"><button id="zp" aria-label="Zoom in, fewer years">+</button><input type="range" id="zr" min="0" max="100" step="0.5" aria-label="Zoom"><button id="zm" aria-label="Zoom out, more years">−</button><span id="zinfo"></span></div>
+</section>
+
+<style>
+#mapc{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#mapf{position:absolute;top:12px;left:16px;display:flex;gap:6px;flex-wrap:wrap}
+#mapf .pill{display:inline-flex;align-items:center;gap:7px;color:var(--mut)}
+#mapf .pill::before{content:'';width:10px;height:10px;border-radius:50%;border:2px solid var(--c);box-sizing:border-box}
+#mapf .pill.on{background:var(--panel);color:var(--ink);border-color:var(--mut)}
+#mapf .pill.on::before{background:var(--c)}
+#mtip{position:absolute;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:13px;box-shadow:0 6px 18px #0000001f;pointer-events:none;max-width:240px}
+#mtip b{font-family:var(--serif);font-weight:500;font-size:18px;display:block;line-height:1.1}
+#mtip span{color:var(--mut);font-size:12px}
+#mcred{position:absolute;right:16px;bottom:150px;font-size:11px;color:var(--mut)}
+@media(max-width:560px){#mcred{display:none}}
+#mapzoom{position:absolute;right:16px;bottom:160px;display:flex;flex-direction:column;gap:4px}
+#mapzoom button{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-size:18px}
+#mcap{position:absolute;top:60px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:min(560px,calc(100% - 32px))}
+#mcap div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 12px;font-size:13.5px;box-shadow:0 4px 14px #00000014;text-align:center}
+#mtime{position:absolute;left:50%;transform:translateX(-50%);bottom:78px;width:min(760px,calc(100% - 24px));background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px 14px;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:12px;align-items:center;box-shadow:0 6px 24px #0000001a}
+#mplay{width:44px;height:44px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:16px}
+#myear{font-family:var(--serif);font-size:30px;line-height:1;min-width:76px}
+#myear small{display:block;font-family:var(--sans);font-size:11px;color:var(--mut);margin-top:2px}
+#mslider{width:100%;accent-color:var(--ink)}
+#mspeed{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:14px;padding:6px 8px}
+@media(max-width:560px){#mtime{grid-template-columns:auto auto minmax(0,1fr)}#mspeed{display:none}}
+</style>
+<section class="view" id="v-map">
+  <canvas id="mapc"></canvas>
+  <div id="mapf"><button class="pill on" data-mk="j" style="--c:var(--j)">Jewish history</button><button class="pill on" data-mk="w" style="--c:var(--w)">World history</button><button class="pill on" data-mk="pp" style="--c:var(--mut)">People</button><button class="pill on" data-mk="b" style="--c:#8a7558">Empires</button></div>
+  <div id="mcap" aria-live="polite"></div>
+  <div id="mtip" hidden></div>
+  <div id="mcred">Borders: historical-basemaps, A. Ourednik</div>
+  <div id="mapzoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Show the Middle East">⤢</button></div>
+  <div id="mtime">
+    <button id="mplay" aria-label="Play">▶</button>
+    <div id="myear">2448<small>1313 BCE</small></div>
+    <input type="range" id="mslider" aria-label="Year" step="1">
+    <select id="mspeed" aria-label="Speed"><option value="6">Slow</option><option value="20" selected>Normal</option><option value="60">Fast</option></select>
+  </div>
+</section>
+
+<style>
+#v-about{overflow:auto;padding:30px 20px 140px}
+#about{max-width:680px;margin:0 auto}
+#about h1{font-size:44px;margin-bottom:6px}
+#about h2{font-size:28px;margin:38px 0 10px}
+#about p{margin:0 0 14px;max-width:65ch}
+#about .lead{font-family:var(--serif);font-size:21px;line-height:1.45}
+#about table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 14px}
+#about td,#about th{border-bottom:1px solid var(--line);padding:8px 8px 8px 0;text-align:left;font-variant-numeric:tabular-nums}
+#about th{font-weight:500;color:var(--mut);font-size:12.5px}
+.mix{display:grid;gap:8px}
+.mix button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:12px 14px}
+.mix b{font-family:var(--serif);font-weight:500;font-size:20px}
+.mix span{color:var(--mut);font-size:13.5px;grid-column:1}
+.mix em{font-style:normal;font-family:var(--serif);font-size:20px;color:var(--j);grid-row:1/3;grid-column:2;align-self:center;white-space:nowrap}
+.scale{display:grid;gap:6px;margin:10px 0 14px}
+.scale div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;align-items:center;font-size:13.5px}
+.scale i{display:block;height:8px;border-radius:4px;background:var(--j)}
+</style>
+<section class="view" id="v-about"><article id="about">
+  <h1>About the dates</h1>
+  <p class="lead">The timeline is drawn to scale. The same distance always means the same number of years, so you can see how far apart things really were.</p>
+  <h2>Common mix-ups</h2>
+  <p>Students often put these closer together than they were. Tap one to see both on the timeline.</p>
+  <div class="mix" id="mixlist"></div>
+  <h2>Two ways of counting years</h2>
+  <p>On the Jewish side, years are counted from Creation (5787 began in the fall of 2026). On the world side, years before year 1 are marked BCE and counted backwards. To convert, subtract 3,760: Matan Torah in 2448 − 3,760 = −1,312, which is written 1313 BCE, because there is no year 0.</p>
+  <h2>Traditional and historians' dates</h2>
+  <p>Jewish events use the traditional count from Seder Olam. World events use the dates historians give. For most of history the two agree. For the First and Second Temple periods they differ, mostly about how long the Persian Empire lasted, by up to about 165 years. Where they differ, the event's details give both.</p>
+  <table><tr><th>Event</th><th>Traditional</th><th>Most historians</th></tr>
+  <tr><td>First Beit HaMikdash destroyed</td><td>3338 · 423 BCE</td><td>586 BCE</td></tr>
+  <tr><td>Second Beit HaMikdash built</td><td>3408 · 353 BCE</td><td>516 BCE</td></tr>
+  <tr><td>Chanukah</td><td>3622 · 139 BCE</td><td>164 BCE</td></tr></table>
+  <p>Dates marked c. are approximate. For some prophets and judges we only know roughly when they were active.</p>
+  <h2>A sense of scale</h2>
+  <p>From Avraham's birth to today is about <span id="spanYears">3,840</span> years. Measured back from today:</p>
+  <div class="scale" id="scalebars"></div>
+  <p>Scientists date the dinosaurs to at least 66 million years ago. If the bar for Avraham were one meter long, the dinosaurs would be about 17 kilometers away.</p>
+  <h2>Empires on the map</h2>
+  <p>The map outlines the major empires that matter for this timeline (Egypt, Assyria, Babylonia, Persia, Rome, the caliphates, the Ottomans and others), using a snapshot of the world's borders taken every century or so. The outlines change as you move through time. Borders are drawn from historians' dates, so for the First and Second Temple periods they may not line up exactly with the traditional Jewish dates of events. Ancient borders are approximate.</p>
+  <p style="color:var(--mut);font-size:12.5px;margin-top:30px">Coastlines, rivers and lakes from Natural Earth. Historical borders from <a href="https://github.com/aourednik/historical-basemaps" style="color:inherit">historical-basemaps</a> by André Ourednik, used under the GNU GPL v3.</p>
+</article></section>
+
+<style>
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--panel);border-left:1px solid var(--line);z-index:40;transform:translateX(105%);transition:transform .25s;overflow:auto;box-shadow:-10px 0 30px #0000001a}
+#drawer.on{transform:none}
+#dhead{padding:28px 22px 16px;border-bottom:1px solid var(--line)}
+#dhead .k{font-size:12px;font-weight:600}
+#dhead h2{font-size:34px;margin:6px 0 4px}
+#dhead .heb{font-family:var(--heb);font-size:20px;color:var(--mut)}
+#dbody{padding:14px 22px 110px}
+#dbody h4{font-size:12px;color:var(--mut);font-weight:500;margin:22px 0 8px}
+#dbody p{margin:0 0 12px}
+.dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:4px 0 14px}
+.dl dt{color:var(--mut);font-size:13px}
+.dl dd{margin:0;font-size:14.5px}
+.note{background:var(--chip);border-radius:10px;padding:10px 12px;font-size:13.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:16px;padding:4px 11px;font-size:13px;min-height:32px}
+.chip em{font-style:normal;color:var(--mut)}
+.x{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;border:0;background:var(--chip);font-size:16px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+</style>
+<aside id="drawer" aria-label="Details"><button class="x" id="dx" aria-label="Close">✕</button><div id="dhead"></div><div id="dbody"></div></aside>
+
+<style>
+#search{position:fixed;inset:0;background:#0006;z-index:60;display:none;align-items:flex-start;justify-content:center;padding:70px 16px}
+#search.on{display:flex}
+#sbox{width:min(620px,100%);background:var(--panel);border-radius:16px;overflow:hidden;box-shadow:0 20px 50px #0004}
+#sin{width:100%;border:0;border-bottom:1px solid var(--line);padding:16px 18px;font:inherit;font-size:17px;background:none;color:var(--ink);outline:none}
+#sres{max-height:60vh;overflow:auto}
+#sres button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 18px;border-bottom:1px solid var(--line)}
+#sres button:hover,#sres button:focus{background:var(--chip)}
+#sres small{color:var(--mut);display:block;font-size:12px}
+</style>
+<div id="search"><div id="sbox"><input id="sin" placeholder="Search people and events" autocomplete="off"><div id="sres"></div></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+/*@DATA@*/
+</script>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TODAY=new Date().getFullYear(), H0=3760;
+const yr=v=>v==="TODAY"?TODAY:(typeof v==="string"?+v.slice(1)-H0:(v<0?v+1:v));
+const DMIN=yr("a1940"), DMAX=TODAY+4;
+const nf=n=>Math.round(n).toLocaleString('en-US');
+const ce=y=>{y=Math.round(y);return y<=0?`${1-y} BCE`:`${y}`};
+const ceL=y=>{y=Math.round(y);return y<=0?`${1-y} BCE`:`${y} CE`};
+const am=y=>String(Math.round(y)+H0);
+function gem(n){const th=Math.floor(n/1000);let r=n%1000,s="",h=Math.floor(r/100);while(h>=4){s+="ת";h-=4}s+=["","ק","ר","ש"][h];const t=r%100;
+  if(t===15)s+="טו";else if(t===16)s+="טז";else{s+=["","י","כ","ל","מ","נ","ס","ע","פ","צ"][Math.floor(t/10)];s+=["","א","ב","ג","ד","ה","ו","ז","ח","ט"][t%10]}
+  s=s.length>1?s.slice(0,-1)+"״"+s.slice(-1):s+"׳";return(th?"אבגדהוזחט"[th-1]+"׳":"")+s}
+
+/* ---------- data ---------- */
+const BY={},ALL=[];
+EVENTS.forEach(e=>{e.type='ev';e.y0=yr(e.s);e.y1=e.e!=null?yr(e.e):e.y0;e.hy0=e.hy!=null?yr(e.hy):null;e.name=e.t;ALL.push(e);BY[e.id]=e});
+PEOPLE.forEach(p=>{p.type='pp';p.y0=yr(p.b);p.y1=p.live?TODAY:yr(p.x);p.name=p.n;p.locs=(Array.isArray(p.at)?p.at:[[p.b,p.at]]).map(([s,k])=>[yr(s),k]);ALL.push(p);BY[p.id]=p});
+const locAt=(p,y)=>{let k=p.locs[0][1];for(const [s,kk] of p.locs)if(s<=y)k=kk;return k};
+const eras=a=>a.map(([s,e,l,c])=>({y0:yr(s),y1:yr(e),l,c}));
+const EA=eras(ERAS_A).filter(e=>e.c), EB=eras(ERAS_B), EW=eras(ERAS_W);
+// very light background tints, one hue per era: Jewish eras on the left, world eras on the right
+const HUE_A={'The Avot':42,'Egypt':22,'Midbar':48,'Yehoshua & Shoftim':130,'Kings · First Beit HaMikdash':212,'Galut Bavel':275,'Second Beit HaMikdash':190,'Galut · the Diaspora':30,'Medinat Yisrael':215};
+const HUE_W={'Bronze Age':35,'Iron Age empires':12,'Classical Greece & Persia':195,'Hellenistic kingdoms':265,'Roman Empire':8,'Middle Ages':120,'Renaissance & exploration':300,'Age of revolutions':48,'Modern era':215};
+const GC={avot:'#a87a1e',navi:'#b5532f',bayit:'#a33f6f',tanna:'#7448b0',amora:'#4357ba',gaon:'#24799e',rishon:'#1e8a70',acharon:'#55862a'};
+const rng=(a,b)=>{a=Math.round(a);b=Math.round(b);if(a<=0&&b<=0)return `${1-a}–${1-b} BCE`;if(a<=0)return `${1-a} BCE–${b} CE`;return `${a}–${b}`};
+const dateLine=it=>{const c=it.c?'c. ':'';
+  const span=it.type==='pp'||it.y1>it.y0, end=it.live?TODAY:it.y1;
+  const sec=it.live?`${ce(it.y0)}–today`:(span?rng(it.y0,end):ce(it.y0));
+  return it.k==='j'?`${c}${am(it.y0)}${span?'–'+(it.live?'':am(end)):''} · ${sec}`:`${c}${sec}`};
+
+/* ---------- shared year ---------- */
+let YEAR=yr("a2448");
+function showYear(y){YEAR=y;$('#nowAm').textContent=am(y);const era=EB.find(e=>y>=e.y0&&y<e.y1);$('#nowCe').textContent=ceL(y)+(era?' · '+era.l:'')}
+
+/* ---------- routing ---------- */
+const views=['timeline','map','about'];
+function route(){let v=location.hash.slice(1);if(!views.includes(v))v='timeline';
+  $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  if(v==='timeline'){if(!TL.built)buildTL();else if(TL.pendingYear!=null){scrollToYear(TL.pendingYear,false);TL.pendingYear=null}}
+  if(v==='map'){mapOpen()}}
+addEventListener('hashchange',route);
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)location.hash=b.dataset.v};
+
+/* ---------- TIMELINE ---------- */
+// Zoom is continuous: px per year. Fewer, more important items are shown as you zoom out.
+const PXMIN=0.5,PXMAX=22;
+const pxOf=v=>PXMIN*Math.pow(PXMAX/PXMIN,v/100), vOf=px=>Math.log(px/PXMIN)/Math.log(PXMAX/PXMIN)*100;
+const TL={px:1.6,kind:'all',built:false,sel:null,pair:null,hover:null,hcache:{}};
+const TOP=36;
+const ty=y=>TOP+(Math.max(y,DMIN)-DMIN)*TL.px;
+const maxPAt=px=>px<1.3?1:(px<4?2:3);
+function buildTL(){
+  TL.built=true;
+  const host=$('#tl'),W=host.clientWidth,phone=W<640,spine=W/2;
+  const tickW=phone?52:80,LW=phone?7:9,NL=phone?3:6,gut=tickW+6+NL*LW+10,cw=Math.min(phone?(W/2-gut-2):340,W/2-gut-8);
+  const px=TL.px,H=ty(DMAX)+60,maxP=maxPAt(px);
+  host.style.height=H+'px';host.style.setProperty('--cw',cw+'px');
+  TL.geo={W,spine,gut,cw,tickW,LW,NL};
+  let h='';
+  // ticks: Jewish years on the Jewish side, secular years on the world side
+  const steps=[10,25,50,100,250,500,1000];const step=steps.find(s=>s*px>=110)||1000;const mstep=[step/5,step/2].find(m=>m*px>=36&&Number.isInteger(m));
+  const tickRow=(st,cls)=>{let o='';
+    for(let n=Math.ceil((DMIN+H0)/st)*st;n<=DMAX+H0;n+=st){if(cls&&n%step===0)continue;o+=`<div class="tick L ${cls}" style="top:${ty(n-H0)}px;right:${W-spine+8}px">${n}</div>`}
+    for(let t=Math.ceil((DMIN-1)/st)*st;t<=DMAX;t+=st){if(t===0||(cls&&t%step===0))continue;o+=`<div class="tick ${cls}" style="top:${ty(t<0?t+1:t)}px;left:${spine+8}px">${t<0?-t+' BCE':t}</div>`}
+    return o};
+  h+=tickRow(step,'');if(mstep)h+=tickRow(mstep,'min');
+  const want=ALL.filter(it=>it.p<=maxP&&(TL.kind==='all'||TL.kind===it.type));
+  h+=want.map(it=>`<button class="card ${it.k==='j'?'L':'R'} ${it.type} p${it.p}" data-id="${it.id}" style="visibility:hidden"><span class="d">${esc(dateLine(it))}</span><b>${esc(it.name)}</b></button>`).join('');
+  h+=EA.map((e,i)=>`<div class="era L" data-era="a${i}" style="visibility:hidden">${esc(e.l)}</div>`).join('')+EW.map((e,i)=>`<div class="era R" data-era="w${i}" style="visibility:hidden">${esc(e.l)}</div>`).join('');
+  host.innerHTML=`<svg class="lay" id="lay" width="${W}" height="${H}"></svg>`+h;
+  // place: eras first, then items by importance; each sits at its true year or a little below
+  const occ={L:[],R:[]},hc=TL.hcache[cw]=TL.hcache[cw]||{};
+  const free=(side,a,b)=>occ[side].every(([c,d])=>b<=c||a>=d);
+  const place=(hh,side,y,maxShift)=>{for(let s=0;s<=maxShift;s+=4){const a=y+s,b=a+hh+6;if(free(side,a,b)){occ[side].push([a,b]);return a}}return null};
+  const pos=(el,side,t)=>{el.style.top=t+'px';el.style[side==='L'?'right':'left']=(side==='L'?W-spine+gut:spine+gut)+'px';el.style.visibility=''};
+  $$('#tl .era').forEach(el=>{const k=el.dataset.era,side=k[0]==='a'?'L':'R',e=(side==='L'?EA:EW)[+k.slice(1)];const t=place(el.offsetHeight,side,Math.max(ty(e.y0),TOP)+4,0);if(t==null)el.remove();else pos(el,side,t)});
+  const cards=$$('#tl .card').map(el=>({el,it:BY[el.dataset.id]}));
+  cards.forEach(c=>c.h=hc[c.it.id]??(hc[c.it.id]=c.el.offsetHeight));
+  cards.sort((a,b)=>a.it.p-b.it.p||(b.it.y1-b.it.y0)-(a.it.y1-a.it.y0)||a.it.y0-b.it.y0);
+  const lines=[];
+  cards.forEach(({el,it,h:hh})=>{const side=it.k==='j'?'L':'R',y=ty(it.y0);const t=place(hh,side,y-9,it.p===1?(phone?220:120):(phone?36:26));
+    if(t==null){el.remove();return}pos(el,side,t);lines.push({it,y,t,side})});
+  // duration bars: lifespans and periods get a lane beside the year line
+  const lanes={L:Array.from({length:NL},()=>[]),R:Array.from({length:NL},()=>[])};
+  lines.filter(l=>l.it.type==='pp'||l.it.y1-l.it.y0>=1).sort((a,b)=>a.it.p-b.it.p||a.it.y0-b.it.y0).forEach(l=>{
+    const a=ty(l.it.y0)-3,b=Math.max(ty(l.it.y1),a+6)+3;
+    for(let i=0;i<NL;i++){if(lanes[l.side][i].every(([c,d])=>b<=c||a>=d)){lanes[l.side][i].push([a,b]);l.lane=i;break}}});
+  TL.lines=lines;
+  drawLay();
+  scrollToYear(YEAR,false);
+  const v=$('#v-timeline');$('#zinfo').textContent=`about ${nf(Math.round((v.clientHeight-$('#tlbar').offsetHeight)/px/10)*10)} years on screen`;
+}
+function laneX(side,i){const g=TL.geo,o=g.tickW+6+i*g.LW+g.LW/2;return side==='L'?g.spine-o:g.spine+o}
+function drawLay(){
+  const {spine,gut,LW,W}=TL.geo,svg=$('#lay');let s='';
+  const band=(list,hues,x0,x1)=>list.forEach(e=>{const a=ty(Math.max(e.y0,DMIN)),b=ty(Math.min(e.y1,DMAX+4));if(b<=a)return;const h=hues[e.l];if(h==null)return;
+    s+=`<rect x="${x0}" y="${a}" width="${x1-x0}" height="${b-a}" style="fill:hsl(${h} 45% 55%);fill-opacity:var(--band)"/>`});
+  band(EA,HUE_A,-3000,spine);band(EW,HUE_W,spine,W+3000);
+  EB.forEach(e=>{const a=ty(Math.max(e.y0,DMIN)),b=ty(Math.min(e.y1,DMAX));s+=`<line x1="${spine}" x2="${spine}" y1="${a}" y2="${b-1}" stroke="${GC[e.c]}" stroke-width="3"/>`});
+  s+=`<line x1="${spine}" x2="${spine}" y1="${ty(DMIN)}" y2="${ty(EB[0].y0)}" stroke="var(--line)" stroke-width="3"/>`;
+  s+=`<text x="${spine}" y="${ty(TODAY)+22}" text-anchor="middle" font-family="var(--serif)" font-size="15" fill="var(--mut)">today</text>`;
+  if(TL.pair){const [A,B]=TL.pair.map(i=>BY[i]);const a=ty(Math.min(A.y0,B.y0)),b=ty(Math.max(A.y0,B.y0)),x=spine;
+    s+=`<rect x="${x-46}" y="${a}" width="92" height="${b-a}" fill="var(--hl)" opacity=".55"/>`;
+    const gap=Math.abs(Math.round(A.y0)-Math.round(B.y0));
+    s+=`<g><rect x="${x-58}" y="${(a+b)/2-16}" width="116" height="32" rx="16" fill="var(--ink)"/><text x="${x}" y="${(a+b)/2+6}" text-anchor="middle" font-family="var(--serif)" font-size="18" fill="var(--bg)">${nf(gap)} years</text></g>`;}
+  TL.lines.forEach(({it,y,t,side,lane})=>{
+    const c=it.k==='j'?(it.type==='pp'?(GC[it.g]||'var(--j)'):'var(--j)'):'var(--w)';
+    const on=TL.sel===it.id||TL.hover===it.id||(TL.pair&&TL.pair.includes(it.id));
+    const x1=side==='L'?spine-gut+6:spine+gut-6,cy=t+(it.p===1?24:21);
+    if(lane!=null){const x=laneX(side,lane),a=ty(it.y0),b=Math.max(ty(it.y1),a+4),w=on?LW:LW*0.62;
+      s+=`<rect x="${x-w/2}" y="${a}" width="${w}" height="${b-a}" rx="${w/2}" fill="${c}" opacity="${on?1:(it.type==='pp'?.5:.35)}"/>`;
+      if(on&&b-a>40){const lab=`${nf(Math.round(it.y1-it.y0))} yrs`;s+=`<text x="${x}" y="${(a+b)/2}" transform="rotate(-90 ${x} ${(a+b)/2})" text-anchor="middle" dy="-${LW}" font-size="11" fill="${c}">${it.live?'':lab}</text>`}
+      s+=`<path d="M${x} ${a} L${side==='L'?x-6:x+6} ${a} L${x1} ${cy}" fill="none" stroke="${c}" stroke-opacity="${on?1:.45}" stroke-width="${on?2:1}"/>`;
+    }else{
+      s+=`<path d="M${spine} ${y} L${side==='L'?spine-10:spine+10} ${y} L${x1} ${cy}" fill="none" stroke="${c}" stroke-opacity="${on?1:.4}" stroke-width="${on?2:1}"/>`;
+      s+=`<circle cx="${spine}" cy="${y}" r="${it.p===1?5:4}" fill="${it.type==='pp'?'var(--bg)':c}" stroke="${it.type==='pp'?c:'var(--bg)'}" stroke-width="2"/>`;}
+  });
+  svg.innerHTML=s;
+  $$('#tl .card').forEach(el=>{el.classList.toggle('sel',TL.sel===el.dataset.id);el.classList.toggle('hl',!!(TL.pair&&TL.pair.includes(el.dataset.id)))});
+}
+function scrollToYear(y,smooth=true,frac=0.42){const v=$('#v-timeline');const off=$('#tlbar').offsetHeight;v.scrollTo({top:ty(y)+off-(v.clientHeight-off)*frac,behavior:smooth?'smooth':'auto'})}
+function centerYear(){const v=$('#v-timeline'),off=$('#tlbar').offsetHeight;const yy=v.scrollTop-off+(v.clientHeight-off)*0.42;return Math.max(DMIN,Math.min(TODAY,DMIN+(yy-TOP)/TL.px))}
+$('#v-timeline').addEventListener('scroll',()=>{if(TL.built)showYear(Math.round(centerYear()))},{passive:true});
+let zRaf=0;
+function setZoom(px){px=Math.max(PXMIN,Math.min(PXMAX,px));const keep=TL.built?centerYear():YEAR;TL.px=px;$('#zr').value=vOf(px);
+  cancelAnimationFrame(zRaf);zRaf=requestAnimationFrame(()=>{YEAR=keep;buildTL()})}
+$('#zr').oninput=e=>setZoom(pxOf(+e.target.value));
+$('#zp').onclick=()=>setZoom(TL.px*1.6);$('#zm').onclick=()=>setZoom(TL.px/1.6);
+$('#v-timeline').addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();setZoom(TL.px*Math.exp(-e.deltaY*0.004))}},{passive:false});
+$('#kinds').onclick=e=>{const b=e.target.closest('button');if(!b)return;YEAR=Math.round(centerYear());TL.kind=b.dataset.k;syncSeg();buildTL()};
+function syncSeg(){$('#zr').value=vOf(TL.px);$$('#kinds button').forEach(b=>b.classList.toggle('on',b.dataset.k===TL.kind))}
+$('#tl').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)openItem(c.dataset.id)});
+$('#tl').addEventListener('mouseover',e=>{const c=e.target.closest('.card');const id=c?c.dataset.id:null;if(id!==TL.hover){TL.hover=id;drawLay()}});
+let rsT;addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(()=>{if(TL.built&&$('#v-timeline').classList.contains('on')){YEAR=Math.round(centerYear());buildTL()}else TL.built=false;if(M.ready)mapResize()},150)});
+
+/* ---------- DRAWER ---------- */
+function openItem(id,from){
+  const it=BY[id];if(!it)return;
+  TL.sel=id;TL.pair=null;if(TL.built)drawLay();
+  const col=it.k==='j'?'var(--j)':'var(--w)';
+  const kind=it.type==='pp'?(it.k==='j'?'Jewish history · person':'World history · person'):(it.k==='j'?'Jewish history · event':'World history · event');
+  const c=it.c?'c. ':'';
+  let dl='';
+  if(it.type==='ev'){const span=it.y1>it.y0;
+    dl+=`<dt>Jewish year</dt><dd>${c}${am(it.y0)}${span?'–'+am(it.y1):` <span class="he">${gem(Math.round(it.y0)+H0)}</span>`}</dd><dt>Secular year</dt><dd>${c}${ceL(it.y0)}${span?' – '+ceL(it.y1):''}</dd><dt>Where</dt><dd>${esc(PLACES[it.at][2])}</dd>`;
+  }else{
+    dl+=`<dt>${it.act?'Active':'Lived'}</dt><dd>${c}${am(it.y0)}–${it.live?'':am(it.y1)} <span style="color:var(--mut)">(Jewish years)</span><br>${c}${ceL(it.y0)} – ${it.live?'today':ceL(it.y1)}</dd>`;
+    if(!it.act&&!it.live)dl+=`<dt>Age</dt><dd>${c}${Math.round(it.y1-it.y0)} years</dd>`;
+    dl+=`<dt>Where</dt><dd>${esc([...new Set(it.locs.map(l=>PLACES[l[1]][2]))].join(' → '))}</dd>`;
+  }
+  const ago=TODAY-Math.round(it.y0);
+  $('#dhead').innerHTML=`<div class="k" style="color:${col}">${kind}</div><h2>${esc(it.name)}</h2>${it.he?`<div class="heb he">${esc(it.he)}</div>`:''}`;
+  let b=`<dl class="dl">${dl}</dl><p>${esc(it.info)}</p>`;
+  if(it.hy0!=null)b+=`<p class="note">Most historians date this to <b>${ceL(it.hy0)}</b>, ${nf(Math.abs(it.y0-it.hy0))} years ${it.y0>it.hy0?'earlier':'later'} than the traditional count. <a href="#about">Why?</a></p>`;
+  if(it.act)b+=`<p class="note">We don't know exact birth and death years, so these are roughly the years of ${esc(it.name)}'s leadership.</p>`;
+  b+=`<p style="color:var(--mut);font-size:13.5px">${it.type==='pp'?'Born ':''}${nf(ago)} years ago. ${rel(it)}</p>`;
+  b+=`<div class="acts"><button class="pill" data-act="map">See it on the map</button>${from!=='tl'?`<button class="pill" data-act="tl">Find it on the timeline</button>`:''}</div>`;
+  if(it.type==='pp'){const co=PEOPLE.filter(p=>p!==it&&p.y0<=it.y1&&p.y1>=it.y0).sort((a,b)=>a.p-b.p||a.y0-b.y0).slice(0,16).sort((a,b)=>a.y0-b.y0);
+    b+=`<h4>Lived at the same time</h4><div class="chips">${co.map(p=>`<button class="chip" data-open="${p.id}">${esc(p.n)}</button>`).join('')||'<span style="color:var(--mut)">No one else in this timeline.</span>'}</div>`}
+  else{const y=it.y0,al=PEOPLE.filter(p=>y>=p.y0&&y<=p.y1).sort((a,b)=>a.p-b.p).slice(0,16);
+    b+=`<h4>Alive at the time</h4><div class="chips">${al.map(p=>`<button class="chip" data-open="${p.id}">${esc(p.n)}${p.act?'':` <em>${Math.round(y-p.y0)}</em>`}</button>`).join('')||'<span style="color:var(--mut)">No one in this timeline.</span>'}</div>${al.some(p=>!p.act)?'<p style="color:var(--mut);font-size:12.5px;margin-top:8px">Numbers are ages that year.</p>':''}`}
+  $('#dbody').innerHTML=b;$('#drawer').classList.add('on');$('#drawer').scrollTop=0;
+  $('#drawer').dataset.id=id;
+}
+function rel(it){const out=[];[['sinai','Matan Torah'],['churban2','the destruction of the Second Beit HaMikdash']].forEach(([id,l])=>{const a=BY[id];if(a===it)return;const d=Math.round(it.y0-a.y0);if(d)out.push(`${nf(Math.abs(d))} years ${d>0?'after':'before'} ${l}`)});return out.length?'That is '+out.join(', and ')+'.':''}
+function closeDrawer(){$('#drawer').classList.remove('on');TL.sel=null;if(TL.built)drawLay()}
+$('#dx').onclick=closeDrawer;
+document.addEventListener('click',e=>{
+  const o=e.target.closest('[data-open]');if(o){openItem(o.dataset.open);return}
+  const a=e.target.closest('[data-act]');if(a){const it=BY[$('#drawer').dataset.id];
+    if(a.dataset.act==='map'){M.focus=it;setYear(it.y0);location.hash='map';if(M.ready)focusItem(it)}
+    else{YEAR=it.y0;if(location.hash!=='#timeline'&&location.hash!==''){TL.pendingYear=it.y0;location.hash='timeline'}else scrollToYear(it.y0)}
+    if(innerWidth<700&&a.dataset.act!=='map')closeDrawer()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#search').classList.contains('on'))closeSearch();else closeDrawer()}
+  if(e.key==='/'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();openSearch()}});
+
+/* ---------- MIX-UPS & ABOUT ---------- */
+$('#mixlist').innerHTML=MIXUPS.map((m,i)=>{const A=BY[m.a],B=BY[m.b];return `<button data-mix="${i}"><b>${esc(m.t)}</b><span>${esc(m.f)}</span><em>${nf(Math.abs(Math.round(B.y0)-Math.round(A.y0)))} yrs</em></button>`}).join('');
+$('#mixlist').onclick=e=>{const b=e.target.closest('[data-mix]');if(!b)return;const m=MIXUPS[+b.dataset.mix],A=BY[m.a],B=BY[m.b];
+  const gap=Math.abs(B.y0-A.y0);TL.px=Math.max(PXMIN,Math.min(PXMAX,($('#v-timeline').clientHeight-200)*0.6/Math.max(gap,20)));TL.kind='all';syncSeg();TL.built=false;YEAR=(A.y0+B.y0)/2;location.hash='timeline';
+  setTimeout(()=>{if(!TL.built)buildTL();TL.sel=null;TL.pair=[m.a,m.b];drawLay();const v=$('#v-timeline');if(ty(Math.max(A.y0,B.y0))-ty(Math.min(A.y0,B.y0))<v.clientHeight*0.7)scrollToYear((A.y0+B.y0)/2,true,0.5);else scrollToYear(Math.min(A.y0,B.y0),true,0.2)},30)};
+$('#spanYears').textContent=nf(TODAY-yr('a1948'));
+{const rows=[['Rashi',BY.rashi.y0],['Matan Torah',BY.sinai.y0],['Avraham',BY.avraham.y0],['Great Pyramid',-2559]];const max=TODAY-(-2559);
+ $('#scalebars').innerHTML=rows.map(([l,y])=>`<div><span>${l}</span><i style="width:${(TODAY-y)/max*100}%;${l==='Great Pyramid'?'background:var(--w)':''}" title="${nf(TODAY-y)} years ago"></i></div>`).join('')+`<p style="font-size:12.5px;color:var(--mut);margin:2px 0 0">The Great Pyramid's date (about 2560 BCE) is the historians' estimate.</p>`}
+
+/* ---------- SEARCH ---------- */
+function openSearch(){$('#search').classList.add('on');$('#sin').value='';$('#sres').innerHTML='';$('#sin').focus()}
+function closeSearch(){$('#search').classList.remove('on')}
+$('#sbtn').onclick=openSearch;$('#search').onclick=e=>{if(e.target.id==='search')closeSearch()};
+$('#sin').oninput=()=>{const q=$('#sin').value.trim().toLowerCase();if(q.length<2){$('#sres').innerHTML='';return}
+  $('#sres').innerHTML=ALL.filter(it=>(it.name+' '+(it.he||'')).toLowerCase().includes(q)).slice(0,20).map(it=>`<button data-find="${it.id}">${esc(it.name)}<small>${it.type==='pp'?'Person':'Event'} · ${esc(dateLine(it))}</small></button>`).join('')||'<p style="padding:14px 18px;color:var(--mut)">Nothing found.</p>'};
+$('#sres').onclick=e=>{const b=e.target.closest('[data-find]');if(!b)return;const it=BY[b.dataset.find];closeSearch();
+  if(it.p>maxPAt(TL.px)||(TL.kind!=='all'&&TL.kind!==it.type)){TL.px=Math.max(TL.px,[0,1.6,4.2,9][it.p]);TL.kind='all';syncSeg();TL.built=false}
+  YEAR=it.y0;if(location.hash==='#map'){setYear(it.y0);focusItem(it)}else{if(location.hash!=='#timeline')location.hash='timeline';if(!TL.built)buildTL();scrollToYear(it.y0)}openItem(it.id)};
+
+/* ---------- MAP ---------- */
+const M={ready:false,t:d3.zoomIdentity,play:false,show:{j:true,w:true,pp:true,b:true}};
+// Historical borders: one snapshot file per year; the map uses the latest snapshot at or before the current year.
+const SNAP=["100", "1000", "1100", "1200", "1279", "1300", "1400", "1492", "1500", "1530", "1600", "1650", "1700", "1715", "1783", "1800", "1815", "1880", "1900", "1914", "1920", "1930", "1938", "1945", "1960", "1994", "200", "2000", "2010", "300", "400", "500", "600", "700", "800", "900", "bc1", "bc100", "bc1000", "bc1500", "bc200", "bc2000", "bc300", "bc323", "bc400", "bc500", "bc700"].map(k=>({k,y:k.startsWith('bc')?1-(+k.slice(2)):+k})).sort((a,b)=>a.y-b.y);
+const snapFor=y=>{let s=SNAP[0];for(const x of SNAP)if(x.y<=y)s=x;return s};
+const BC={};
+const grp=n=>/United Kingdom|British/.test(n)?'British Empire':n;
+function rewind(g){const fix=p=>{if(d3.geoArea({type:'Polygon',coordinates:p})>2*Math.PI)p.forEach(r=>r.reverse())};
+  g.features.forEach(f=>{const x=f.geometry;if(!x)return;if(x.type==='Polygon')fix(x.coordinates);else if(x.type==='MultiPolygon')x.coordinates.forEach(fix)});return g}
+function loadSnap(s){if(!s||BC[s.k])return;BC[s.k]='loading';fetch('borders/'+s.k+'.json').then(r=>r.json()).then(g=>{rewind(g);g.features=g.features.filter(f=>f.geometry);g.features.forEach(f=>f.g=f.properties.n);BC[s.k]=g;draw()}).catch(()=>{delete BC[s.k]})}
+const hue=n=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%3600;return h/10};
+// A drawing context for d3.geoPath that rounds each ring's corners with curves through edge midpoints
+function smoothCtx(ctx){let pts=null;const flush=()=>{if(!pts||pts.length<3){pts=null;return}const n=pts.length,m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  let s=m(pts[n-1],pts[0]);ctx.moveTo(s[0],s[1]);for(let i=0;i<n;i++){const p=pts[i],q=m(p,pts[(i+1)%n]);ctx.quadraticCurveTo(p[0],p[1],q[0],q[1])}ctx.closePath();pts=null};
+  return {moveTo(x,y){flush();pts=[[x,y]]},lineTo(x,y){if(pts)pts.push([x,y])},closePath(){flush()},arc(){},beginPath(){}}}
+const snapLabel=s=>s.y<=0?`${1-s.y} BCE`:`${s.y} CE`;
+const REGIONS=[["Eretz Yisrael",35.0,31.3,3],["Egypt",29.5,26.8,2],["Bavel",45.4,33.4,2],["Persia",53,32.5,2],["Arabia",44,24.5,2],["Asia Minor",32.5,39.0,3],["Greece",21.8,39.4,3],["Italy",12.8,42.5,3],["Spain",-4.2,40.0,2],["France",2.3,46.6,3],["Germany",10.4,50.8,3],["Poland",19.0,52.3,3],["Lithuania",24.0,55.3,4],["Russia",40,56.5,2],["England",-1.6,52.6,3],["North Africa",3.0,31.5,2],["America",-96,39.5,1]];
+// Soft colours per empire; neighbours that often touch get different tones
+const ECOL={'Roman Empire':'#c0735a','Roman Republic':'#c0735a','Western Roman Empire':'#c0735a','Byzantine Empire':'#8d78b0','Parthian Empire':'#6f9a6b','Sasanian Persia':'#6f9a6b','Persian Empire':'#6f9a6b','Safavid Persia':'#6f9a6b','Seleucid Empire':'#b39446','Ptolemaic Egypt':'#4f93ab','Egypt':'#4f93ab','Assyria':'#b07a52','Babylonia':'#6f9a6b','Hittite Empire':'#8d78b0','Kingdom of David & Shlomo':'#3f73b0','Israel':'#3f73b0','Carthage':'#b39446',"Alexander's Empire":'#b39446','Umayyad Caliphate':'#6f9a6b','Abbasid Caliphate':'#6f9a6b','Fatimid Caliphate':'#4f93ab','Caliphate of Córdoba':'#b39446','Frankish Empire':'#8d78b0','Holy Roman Empire':'#8d78b0','Seljuk Empire':'#b07a52','Mongol khanates':'#9a9160','Mamluk Sultanate':'#4f93ab','Ottoman Empire':'#b39446','Poland-Lithuania':'#6f9a6b','Castile':'#c0735a','Spain':'#c0735a','Russian Empire':'#b07a52','Austria-Hungary':'#8d78b0','German Empire':'#4f93ab','British Empire':'#c0735a','French Empire':'#4f93ab','Soviet Union':'#c0735a'};
+// Cities with the years they existed under that name: [name, lon, lat, tier, from, to]
+const CITIES=[["Yerushalayim",35.23,31.78,1,-3000,9999],["Bavel",44.42,32.54,1,-2300,300],["Nineveh",43.15,36.36,1,-2500,-611],["Ur",46.10,30.96,1,-3000,-500],["Memphis",31.25,29.85,1,-3000,640],["Thebes",32.64,25.70,2,-2100,-30],["Damascus",36.29,33.51,1,-2000,9999],["Tyre",35.20,33.27,2,-2500,9999],["Athens",23.73,37.98,1,-1400,9999],["Rome",12.50,41.90,1,-753,9999],["Carthage",10.32,36.85,1,-814,698],["Alexandria",29.92,31.20,1,-331,9999],["Byzantium",28.98,41.01,1,-667,330],["Constantinople",28.98,41.01,1,330,1930],["Istanbul",28.98,41.01,1,1930,9999],["Antioch",36.16,36.20,2,-300,1300],["Shushan",48.26,32.19,1,-2000,1200],["Persepolis",52.89,29.93,2,-518,-330],["Ctesiphon",44.58,33.09,2,-120,637],["Mecca",39.83,21.42,1,400,9999],["Medina",39.61,24.47,2,400,9999],["Baghdad",44.36,33.31,1,762,9999],["Fustat",31.23,30.01,2,641,969],["Cairo",31.24,30.04,1,969,9999],["Córdoba",-4.78,37.88,2,-150,9999],["Paris",2.35,48.86,1,-250,9999],["London",-0.13,51.51,1,50,9999],["Venice",12.33,45.44,1,600,9999],["Kraków",19.94,50.06,1,1000,9999],["Vilna",25.28,54.69,1,1323,9999],["Moscow",37.62,55.75,1,1147,9999],["Vienna",16.37,48.21,1,800,9999],["Amsterdam",4.90,52.37,2,1275,9999],["Warsaw",21.01,52.23,1,1300,9999],["Berlin",13.40,52.52,1,1237,9999],["Tel Aviv",34.78,32.08,2,1909,9999],["Kiev",30.52,50.45,2,900,9999],["New York",-74.0,40.71,1,1624,9999],
+ ["Shechem",35.28,32.21,3,-2000,9999],["Chevron",35.10,31.53,3,-2000,9999],["Be'er Sheva",34.79,31.25,3,-2000,9999],["Beit Lechem",35.20,31.70,3,-1500,9999],["Yericho",35.44,31.87,3,-3000,9999],["Shiloh",35.29,32.05,3,-1300,-1000],["Teveria",35.53,32.79,3,20,9999],["Tzippori",35.28,32.75,3,-100,700],["Yavneh",34.74,31.87,3,-1000,1200],["Lod",34.89,31.95,3,-1500,9999],["Tzfat",35.50,32.96,3,1100,9999],["Akko",35.07,32.92,3,-1500,9999],["Yafo",34.75,32.05,3,-1500,9999],["Caesarea",34.89,32.50,3,-22,1265],["Gaza",34.47,31.50,3,-1500,9999],["Shomron",35.19,32.28,3,-880,-100],["Sura",44.45,32.00,2,200,1100],["Pumbedita",43.78,33.35,2,200,1100],["Charan",39.03,36.86,2,-2000,1300],["Fez",-4.98,34.03,2,789,9999],["Kairouan",10.10,35.68,2,670,9999],["Toledo",-4.02,39.86,2,-190,9999],["Granada",-3.60,37.18,2,750,9999],["Seville",-5.98,37.39,3,-200,9999],["Lisbon",-9.14,38.72,2,-200,9999],["Barcelona",2.17,41.39,2,-200,9999],["Girona",2.82,41.98,3,-70,9999],["Troyes",4.08,48.30,3,-20,9999],["Mainz",8.27,50.00,2,-13,9999],["Worms",8.36,49.63,3,-14,9999],["Cologne",6.96,50.94,3,50,9999],["Prague",14.42,50.09,2,900,9999],["Lublin",22.57,51.25,3,1300,9999],["Frankfurt",8.68,50.11,3,800,9999],["Hamburg",9.99,53.55,3,810,9999],["Thessaloniki",22.94,40.64,2,-315,9999],["Smyrna",27.14,38.42,3,-1000,9999],["Basel",7.59,47.56,3,40,9999],["Odessa",30.73,46.48,3,1794,9999],["Volozhin",26.53,54.09,3,1500,9999],["Mezhbizh",27.42,49.44,3,1500,9999],["Tunis",10.18,36.81,3,700,9999],["Aleppo",37.16,36.20,2,-2000,9999]];
+const PEAKS=[["Har Sinai",33.97,28.54,4],["Har Nevo",35.73,31.77,8],["Har HaCarmel",35.04,32.67,8],["Har Hermon",35.86,33.42,7],["Mount Ararat",44.30,39.70,4]];
+const WATER=[["Mediterranean Sea",18.5,34.6,2],["Black Sea",34,43.4,2.5],["Caspian Sea",50.6,42,2.5],["Red Sea",38.4,20.6,2.5],["Persian Gulf",51.2,27.2,3],["Yam HaMelach",35.62,31.42,9],["Kinneret",35.75,32.82,10],["Atlantic Ocean",-18,40,2]];
+const RIVLAB=new Set(['Nile','Euphrates','Tigris','Jordan','Danube','Rhine','Volga','Tiber','Dnieper','Vistula','Thames','Seine','Elbe','Po','Tagus','Indus','Oder','Loire','Rhône','Don','Ganges']);
+function mapOpen(){
+  if(!M.ready){initMap();return}
+  mapResize();setYear(YEAR);if(M.focus){focusItem(M.focus);M.focus=null}
+}
+function initMap(){
+  M.ready=true;const cv=$('#mapc');M.cv=cv;M.ctx=cv.getContext('2d');M.proj=d3.geoMercator();
+  const s=$('#mslider');s.min=DMIN;s.max=TODAY;s.value=YEAR;
+  s.oninput=()=>{M.play=false;playBtn();setYear(+s.value)};
+  $('#mplay').onclick=()=>{if(!M.play&&YEAR>=TODAY)setYear(yr('a1948'));M.play=!M.play;playBtn();if(M.play)loop()};
+  M.zoom=d3.zoom().scaleExtent([0.8,60]).on('zoom',e=>{M.t=e.transform;draw()});
+  d3.select(cv).call(M.zoom).on('dblclick.zoom',null);
+  cv.addEventListener('click',mapClick);
+  $('#zin').onclick=()=>d3.select(cv).transition().duration(300).call(M.zoom.scaleBy,1.8);
+  $('#zout').onclick=()=>d3.select(cv).transition().duration(300).call(M.zoom.scaleBy,1/1.8);
+  $('#zfit').onclick=()=>fitME(true);
+  $('#mapf').onclick=e=>{const b=e.target.closest('[data-mk]');if(!b)return;M.show[b.dataset.mk]=!M.show[b.dataset.mk];b.classList.toggle('on',M.show[b.dataset.mk]);draw()};
+  fetch('land.json').then(r=>r.json()).then(g=>{M.land=g;draw()}).catch(()=>{});
+  fetch('rivers.json').then(r=>r.json()).then(g=>{M.rivers=g;draw()}).catch(()=>{});
+  fetch('lakes.json').then(r=>r.json()).then(g=>{M.lakes=rewind(g);draw()}).catch(()=>{});
+  mapResize();fitME(false);if(M.focus){focusItem(M.focus);M.focus=null}
+}
+function mapResize(){const cv=M.cv,r=devicePixelRatio||1;cv.width=cv.clientWidth*r;cv.height=cv.clientHeight*r;M.ctx.setTransform(r,0,0,r,0,0);
+  M.proj.scale(1).translate([0,0]).fitExtent([[0,0],[cv.clientWidth,cv.clientHeight]],{type:'Sphere'});M.base=[M.proj.scale(),M.proj.translate()];draw()}
+function curProj(){const [s,t]=M.base;return M.proj.scale(s*M.t.k).translate([t[0]*M.t.k+M.t.x,t[1]*M.t.k+M.t.y])}
+function zoomToLL(lls,maxK,anim){const cv=M.cv,W=cv.clientWidth,H=cv.clientHeight,[s,t]=M.base;M.proj.scale(s).translate(t);
+  const xy=lls.map(l=>M.proj(l));const x0=d3.min(xy,p=>p[0]),x1=d3.max(xy,p=>p[0]),y0=d3.min(xy,p=>p[1]),y1=d3.max(xy,p=>p[1]);
+  const k=Math.min(maxK,0.6*Math.min(W/Math.max(x1-x0,1e-3),(H-200)/Math.max(y1-y0,1e-3)));
+  const tr=d3.zoomIdentity.translate(W/2,(H-140)/2+20).scale(k).translate(-(x0+x1)/2,-(y0+y1)/2);
+  (anim?d3.select(cv).transition().duration(700):d3.select(cv)).call(M.zoom.transform,tr)}
+function fitME(anim){zoomToLL([[-6,28],[50,48]],12,anim)}
+function focusItem(it){const ks=it.type==='ev'?[it.at]:[...new Set(it.locs.map(l=>l[1]))];const lls=ks.map(k=>[PLACES[k][1],PLACES[k][0]]);
+  if(lls.length===1){const [x,y]=curProj()(lls[0]);const W=M.cv.clientWidth,H=M.cv.clientHeight;if(x<60||x>W-60||y<80||y>H-180||M.t.k<3)zoomToLL([[lls[0][0]-8,lls[0][1]-5],[lls[0][0]+8,lls[0][1]+5]],12,true);else draw()}
+  else zoomToLL(lls,12,true)}
+function setYear(y){y=Math.max(DMIN,Math.min(TODAY,y));const old=YEAR;showYear(Math.round(y));YEAR=y;if(M.ready){$('#mslider').value=y;$('#myear').innerHTML=`${am(y)}<small>${ceL(y)}</small>`;draw()}TL.pendingYear=y}
+function playBtn(){$('#mplay').textContent=M.play?'❚❚':'▶';$('#mplay').setAttribute('aria-label',M.play?'Pause':'Play')}
+let last=0;function loop(){const st=ts=>{if(!M.play){last=0;return}const dt=last?Math.min(.1,(ts-last)/1000):0;last=ts;const ny=YEAR+dt*(+$('#mspeed').value);
+  if(ny>=TODAY){setYear(TODAY);M.play=false;playBtn();return}setYear(ny);requestAnimationFrame(st)};requestAnimationFrame(st)}
+const dark=()=>document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
+const WIN=60; // years an event stays on the map
+function draw(){
+  if(!M.base)return;const {ctx,cv}=M,W=cv.clientWidth,H=cv.clientHeight,dk=dark(),Y=YEAR;
+  const sn=snapFor(Y);loadSnap(sn);if(M.play)loadSnap(SNAP[SNAP.indexOf(sn)+1]);
+  $('#myear').innerHTML=`${am(Y)}<small>${ceL(Y)}${M.show.b?' · borders of '+snapLabel(sn):''}</small>`;
+  const sea=dk?'#1b2228':'#e6ecef',land=dk?'#2a2925':'#fbfaf6',cJ=dk?'#8cb6e0':'#2f5d8a',cW=dk?'#d9a27f':'#9a5b38',ink=dk?'#ece8e0':'#1e1c19',mut=dk?'#8d877c':'#9a9285',halo=dk?'#151412dd':'#ffffffdd';
+  ctx.fillStyle=sea;ctx.fillRect(0,0,W,H);
+  const proj=curProj(),path=d3.geoPath(proj,ctx);
+  if(M.land){ctx.beginPath();path(M.land);ctx.fillStyle=land;ctx.fill()}
+  const boxes=[],hit=[];const over=b=>boxes.some(o=>!(b[2]<o[0]||b[0]>o[2]||b[3]<o[1]||b[1]>o[3]));
+  const bg=M.show.b&&BC[sn.k]&&BC[sn.k].features?BC[sn.k]:null,polLabs=[];
+  if(bg){
+    // major empires only: a soft inner band and a thin outline, no colour fills
+    const live=bg.features.filter(f=>!f.properties.from||Y>=f.properties.from);
+    const ink=dk?'236,232,224':'92,74,52';
+    const col=f=>ECOL[f.properties.n]||'#8a7f70';
+    // light wash in each empire's own tone, then a stronger band just inside its edge
+    live.forEach(f=>{ctx.beginPath();path(f);ctx.globalAlpha=dk?.16:.13;ctx.fillStyle=col(f);ctx.fill();
+      ctx.save();ctx.clip();ctx.beginPath();path(f);ctx.lineJoin='round';ctx.globalAlpha=dk?.38:.30;ctx.strokeStyle=col(f);ctx.lineWidth=8;ctx.stroke();ctx.restore()});
+    ctx.globalAlpha=1;
+    M.outline=()=>{ctx.beginPath();live.forEach(f=>path(f));ctx.strokeStyle=`rgba(${ink},${dk?.5:.55})`;ctx.lineWidth=1;ctx.lineJoin='round';ctx.stroke()};
+    live.forEach(f=>{const tot=path.area(f);if(tot<700)return;const c=proj([f.properties.lx,f.properties.ly]);polLabs.push([f.properties.n,c[0],c[1],Math.max(13,Math.min(21,Math.sqrt(tot)/11))])});
+  }
+  if(M.lakes){ctx.beginPath();path(M.lakes);ctx.fillStyle=sea;ctx.fill()}
+  if(M.rivers){const k=M.t.k;ctx.strokeStyle=dk?'#3c5a70':'#8fb2c6';ctx.lineJoin='round';ctx.lineCap='round';
+    [[r=>r<=3,1.5],[r=>r>3&&r<=5,1.1],[r=>r>5,0.8]].forEach(([fn,w],i)=>{if(i===2&&k<6)return;if(i===1&&k<2.5)return;ctx.beginPath();M.rivers.features.forEach(f=>{if(fn(f.properties.r))path(f)});ctx.lineWidth=w*Math.min(1.6,0.8+k/14);ctx.stroke()})}
+  if(bg&&M.outline)M.outline();
+  // events: appear when they happen, fade over WIN years
+  const evs=EVENTS.filter(e=>M.show[e.k]&&e.y0<=Y+0.5&&e.y1>=Y-WIN).map(e=>({e,age:Math.max(0,Y-e.y1)})).sort((a,b)=>a.age-b.age||a.e.p-b.e.p);
+  evs.forEach(({e,age})=>{const [x,y]=proj([PLACES[e.at][1],PLACES[e.at][0]]);e._x=x;e._y=y;});
+  // people alive now
+  const ppl=M.show.pp?PEOPLE.filter(p=>Y>=p.y0&&Y<=p.y1&&p.p<=2&&M.show[p.k]):[];
+  const at={};ppl.forEach(p=>{const k=locAt(p,Y);(at[k]=at[k]||[]).push(p)});
+  // region names
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`italic 500 ${Math.max(13,Math.min(18,11+Math.log2(M.t.k+1)*2))}px 'Cormorant Garamond',Georgia,serif`;
+  const labs=[];
+  REGIONS.forEach(([n,lo,la,z])=>{if(M.t.k<z*0.9||M.t.k>9)return;const [x,y]=proj([lo,la]);if(x<0||y<0||x>W||y>H)return;labs.push([n,x,y])});
+  // reserve marker spots first
+  evs.forEach(({e})=>boxes.push([e._x-7,e._y-7,e._x+7,e._y+7]));
+  polLabs.forEach(([n,x,y,fs])=>{if(x<0||y<0||x>W||y>H)return;ctx.font=`italic 600 ${fs}px 'Cormorant Garamond',Georgia,serif`;ctx.letterSpacing='0.06em';const w=ctx.measureText(n).width;const b=[x-w/2-2,y-fs/2-1,x+w/2+2,y+fs/2+1];if(b[0]<4||b[2]>W-4||over(b))return;boxes.push(b);
+    ctx.lineWidth=4;ctx.strokeStyle=dk?'rgba(42,41,37,.85)':'rgba(251,250,246,.9)';ctx.strokeText(n,x,y);ctx.fillStyle=dk?'#d9d2c4':'#4d3f2e';ctx.fillText(n,x,y)});
+  ctx.letterSpacing='0px';
+  {const k=M.t.k,inb=(x,y)=>x>4&&y>4&&x<W-4&&y<H-4,wc=dk?'#7ea6c2':'#5f8aa6',cc=dk?'#cfc8bb':'#5a5348';
+   // seas and lakes
+   ctx.font=`italic 500 ${Math.max(12,Math.min(17,10+Math.log2(k+1)*2))}px 'Cormorant Garamond',Georgia,serif`;
+   WATER.forEach(([n,lo,la,z])=>{if(k<z)return;const [x,y]=proj([lo,la]);if(!inb(x,y))return;const w=ctx.measureText(n).width,b=[x-w/2,y-8,x+w/2,y+8];if(over(b))return;boxes.push(b);ctx.fillStyle=wc;ctx.fillText(n,x,y)});
+   // river names, near the middle of each named river's longest stretch
+   if(M.rivers&&k>=3.2){const best={};M.rivers.features.forEach(f=>{const n=f.properties.n;if(!RIVLAB.has(n))return;const g=f.geometry,ls=g.type==='LineString'?[g.coordinates]:g.coordinates;ls.forEach(c=>{if(!best[n]||c.length>best[n].length)best[n]=c})});
+     ctx.font="italic 500 13px 'Cormorant Garamond',Georgia,serif";
+     Object.entries(best).forEach(([n,c])=>{for(const fr of [.5,.35,.65,.2,.8]){const p=c[Math.floor(c.length*fr)];const [x,y]=proj(p);if(!inb(x,y))continue;const w=ctx.measureText(n).width,b=[x+4,y-7,x+8+w,y+7];if(over(b))continue;boxes.push(b);ctx.fillStyle=wc;ctx.textAlign='left';ctx.fillText(n,x+6,y);ctx.textAlign='center';break}})}
+   // mountains
+   ctx.font="italic 500 13px 'Cormorant Garamond',Georgia,serif";ctx.textAlign='left';
+   PEAKS.forEach(([n,lo,la,z])=>{if(k<z)return;const [x,y]=proj([lo,la]);if(!inb(x,y))return;const w=ctx.measureText(n).width,b=[x-5,y-7,x+10+w,y+7];if(over(b))return;boxes.push(b);
+     ctx.beginPath();ctx.moveTo(x,y-5);ctx.lineTo(x+5,y+4);ctx.lineTo(x-5,y+4);ctx.closePath();ctx.fillStyle=cc;ctx.fill();ctx.fillText(n,x+9,y)});
+   // towns, more of them as you zoom in, only while they existed under that name
+   const tierK=[0,2.8,6,10];ctx.font="500 12px Inter,sans-serif";
+   CITIES.filter(c=>k>=tierK[c[3]]&&Y>=c[4]&&Y<c[5]).forEach(([n,lo,la])=>{const [x,y]=proj([lo,la]);if(!inb(x,y))return;const w=ctx.measureText(n).width;
+     for(const [dx,al] of [[6,'left'],[-6,'right']]){const b=al==='left'?[x-3,y-7,x+dx+w+2,y+7]:[x-w-8,y-7,x+3,y+7];if(over(b))continue;boxes.push(b);
+       ctx.beginPath();ctx.arc(x,y,2.4,0,7);ctx.fillStyle=cc;ctx.fill();ctx.textAlign=al;ctx.fillStyle=cc;ctx.fillText(n,x+dx,y+.5);break}});
+   ctx.textAlign='center'}
+  ctx.font=`italic 500 ${Math.max(12,Math.min(16,10+Math.log2(M.t.k+1)*2))}px 'Cormorant Garamond',Georgia,serif`;
+  labs.forEach(([n,x,y])=>{const w=ctx.measureText(n).width,b=[x-w/2,y-8,x+w/2,y+8];if(over(b))return;boxes.push(b);ctx.fillStyle=mut;ctx.globalAlpha=.8;ctx.fillText(n,x,y);ctx.globalAlpha=1});
+  // event dots
+  evs.slice().reverse().forEach(({e,age})=>{const a=Math.max(.15,1-age/WIN);ctx.globalAlpha=a;ctx.beginPath();ctx.arc(e._x,e._y,e.p===1?7:5.5,0,7);ctx.fillStyle=e.k==='j'?cJ:cW;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=land;ctx.stroke();ctx.globalAlpha=1;hit.push({x:e._x,y:e._y,r:9,id:e.id})});
+  // event labels: newest first
+  ctx.textAlign='left';ctx.font="600 13px Inter,sans-serif";
+  evs.filter(({age})=>age<WIN*0.5).slice(0,5).forEach(({e,age})=>{const t=e.t,w=ctx.measureText(t).width;
+    for(const [dx,dy] of [[10,-12],[10,12],[-14-w,-12],[-14-w,12]]){const b=[e._x+dx-3,e._y+dy-9,e._x+dx+w+3,e._y+dy+9];if(over(b))continue;boxes.push(b);
+      ctx.globalAlpha=Math.max(.35,1-age/(WIN*0.5));ctx.fillStyle=halo;ctx.fillRect(b[0],b[1],b[2]-b[0],18);ctx.fillStyle=ink;ctx.fillText(t,e._x+dx,e._y+dy);ctx.globalAlpha=1;break}});
+  // people: ring + name, stacked at shared places
+  ctx.font="italic 500 15px 'Cormorant Garamond',Georgia,serif";
+  Object.entries(at).forEach(([k,list])=>{const [x,y]=proj([PLACES[k][1],PLACES[k][0]]);list.sort((a,b)=>a.p-b.p);
+    list.slice(0,4).forEach((p,i)=>{const px=x+(i%2?-1:1)*0,py=y;const c=p.k==='j'?cJ:cW;
+      if(i===0){ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fillStyle=land;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=c;ctx.stroke()}
+      const t=p.n,w=ctx.measureText(t).width;
+      for(const [dx,dy] of [[10,8+i*17],[10,-8-i*17],[-14-w,8+i*17],[-14-w,-8-i*17]]){const b=[x+dx-3,y+dy-9,x+dx+w+3,y+dy+9];if(over(b))continue;boxes.push(b);ctx.fillStyle=halo;ctx.fillRect(b[0],b[1],b[2]-b[0],18);ctx.fillStyle=c;ctx.fillText(t,x+dx,y+dy+1);hit.push({x:(b[0]+b[2])/2,y:y+dy,r:Math.max(10,w/2),id:p.id,box:b});break}});
+    hit.push({x,y,r:7,id:list[0].id})});
+  M.hit=hit;
+  // captions for what just happened
+  const recent=EVENTS.filter(e=>M.show[e.k]&&e.p<=2&&e.y0<=Y+0.5&&e.y0>Y-8).sort((a,b)=>b.y0-a.y0).slice(0,2);
+  $('#mcap').innerHTML=recent.map(e=>`<div><b style="color:${e.k==='j'?'var(--j)':'var(--w)'}">${esc(e.k==='j'?am(e.y0)+' · '+ce(e.y0):ce(e.y0))}</b> · ${esc(e.t)}</div>`).join('');
+}
+function mapClick(e){const b=M.cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;const tip=$('#mtip');tip.hidden=true;
+  const h=(M.hit||[]).find(h=>h.box?(x>=h.box[0]&&x<=h.box[2]&&y>=h.box[1]&&y<=h.box[3]):Math.hypot(h.x-x,h.y-y)<=h.r);if(h){openItem(h.id,'map');return}
+  // otherwise name the state under the click
+  const sn=snapFor(YEAR),bg=M.show.b&&BC[sn.k]&&BC[sn.k].features?BC[sn.k]:null;if(!bg)return;
+  const path=d3.geoPath(curProj()),ctx=M.ctx;ctx.save();ctx.setTransform(1,0,0,1,0,0);
+  const f=bg.features.filter(f=>!f.properties.from||YEAR>=f.properties.from).find(f=>{const d=path(f);return d&&ctx.isPointInPath(new Path2D(d),x,y)});ctx.restore();
+  if(!f)return;
+  tip.innerHTML=`<b>${esc(f.properties.n)}</b><span>Borders around ${snapLabel(sn)}</span>`;
+  tip.style.left=Math.min(x+12,b.width-250)+'px';tip.style.top=Math.max(8,y-20)+'px';tip.hidden=false}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>M.ready&&draw());
+new MutationObserver(()=>M.ready&&draw()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* ---------- start ---------- */
+syncSeg();showYear(YEAR);route();
+if(document.fonts)document.fonts.ready.then(()=>{if(TL.built&&$('#v-timeline').classList.contains('on')){YEAR=Math.round(centerYear());buildTL()}});
+}
+</script>
+</body>
+</html>
