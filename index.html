@@ -865,7 +865,11 @@ const BC={};
 const grp=n=>/United Kingdom|British/.test(n)?'British Empire':n;
 function rewind(g){const fix=p=>{if(d3.geoArea({type:'Polygon',coordinates:p})>2*Math.PI)p.forEach(r=>r.reverse())};
   g.features.forEach(f=>{const x=f.geometry;if(!x)return;if(x.type==='Polygon')fix(x.coordinates);else if(x.type==='MultiPolygon')x.coordinates.forEach(fix)});return g}
-function loadSnap(s){if(!s||BC[s.k])return;BC[s.k]='loading';getJSON('borders/'+s.k+'.json').then(g=>{rewind(g);g.features=g.features.filter(f=>f.geometry);g.features.forEach(f=>f.g=f.properties.n);BC[s.k]=g;draw()}).catch(()=>{delete BC[s.k]})}
+// all border snapshots come in one file (borders.json), loaded once when the map first needs it
+let BUNDLE=null,bundleP=null;
+function loadSnap(s){if(!s||BC[s.k])return;
+  if(!bundleP)bundleP=getJSON('borders.json').then(b=>{BUNDLE=b;draw()}).catch(()=>{bundleP=null});
+  if(!BUNDLE||!BUNDLE[s.k])return;const g=rewind(BUNDLE[s.k]);g.features=g.features.filter(f=>f.geometry);g.features.forEach(f=>f.g=f.properties.n);BC[s.k]=g}
 const hue=n=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%3600;return h/10};
 // A drawing context for d3.geoPath that rounds each ring's corners with curves through edge midpoints
 function smoothCtx(ctx){let pts=null;const flush=()=>{if(!pts||pts.length<3){pts=null;return}const n=pts.length,m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
