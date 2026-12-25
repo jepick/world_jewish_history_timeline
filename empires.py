@@ -36,6 +36,9 @@ def label(n,snapyear):
 land=unary_union([make_valid(shape(f['geometry'])) for f in json.load(open('../land.json'))['features']])
 BB=box(-30,-5,100,72)
 land=land.intersection(BB)
+from shapely.geometry import MultiPolygon
+land=unary_union([g for g in getattr(land,"geoms",[land]) if g.geom_type in ("Polygon","MultiPolygon")])
+coast=land.boundary.buffer(0.06)
 out=sys.argv[1]; os.makedirs(out,exist_ok=True)
 for f in sorted(os.listdir('repo/geojson')):
   m=re.match(r'world_(bc)?(\d+)\.geojson$',f)
@@ -64,10 +67,10 @@ for f in sorted(os.listdir('repo/geojson')):
     block=unary_union(([other] if other is not None else [])+rivals)
     grow=geom.buffer(0.6).intersection(land).difference(block)
     geom=unary_union([geom,grow])
-    geom=make_valid(geom.buffer(0.25,join_style=1).buffer(-0.25,join_style=1).simplify(0.04)).buffer(0)
+    geom=make_valid(geom.buffer(0.25,join_style=1).buffer(-0.25,join_style=1).simplify(0.025)).buffer(0)
     geom=geom.intersection(land)
     if done is not None: geom=geom.difference(done)
-    geom=make_valid(geom.simplify(0.02)).buffer(0)
+    geom=make_valid(geom.simplify(0.012)).buffer(0)
     if geom.is_empty: continue
     if geom.geom_type=='MultiPolygon': geom=unary_union([p for p in geom.geoms if p.area>0.004])
     elif geom.geom_type=='GeometryCollection': geom=unary_union([p for p in geom.geoms if p.geom_type in('Polygon','MultiPolygon') and p.area>0.004])
@@ -76,8 +79,23 @@ for f in sorted(os.listdir('repo/geojson')):
     geom=set_precision(geom,0.01)
     parts=list(geom.geoms) if geom.geom_type=='MultiPolygon' else [geom]
     big=max(parts,key=lambda p:p.area);pt=polylabel(big,0.05)
-    props={'n':lab,'lx':round(pt.x,2),'ly':round(pt.y,2)}
+    # label angle: follow the long side of the main landmass (in map projection), only for elongated shapes
+    import math
+    my=lambda la:math.degrees(math.log(math.tan(math.pi/4+math.radians(max(-80,min(80,la)))/2)))
+    rr=list(big.minimum_rotated_rectangle.exterior.coords)
+    sides=[(rr[i],rr[i+1]) for i in range(4)]
+    def L(a,b): return math.hypot(b[0]-a[0],my(b[1])-my(a[1]))
+    a,b=max(sides,key=lambda t:L(*t)); s1=L(*max(sides,key=lambda t:L(*t))); s2=L(*min(sides,key=lambda t:L(*t)))
+    ang=math.degrees(math.atan2(my(b[1])-my(a[1]),b[0]-a[0]))
+    if ang>90: ang-=180
+    if ang<-90: ang+=180
+    ang=max(-28,min(28,ang)) if s1>1.5*s2 else 0
+    # inland edges only: the outline minus the stretches that run along the coast
+    edge=geom.boundary.difference(coast)
+    edge=edge.simplify(0.01)
+    props={'n':lab,'lx':round(pt.x,2),'ly':round(pt.y,2),'a':round(ang,1)}
     if lo: props['from']=lo
     feats.append({'type':'Feature','properties':props,'geometry':mapping(geom)})
+    if not edge.is_empty: feats.append({'type':'Feature','properties':{'n':lab,'edge':1,**({'from':lo} if lo else {})},'geometry':mapping(set_precision(edge,0.01))})
   json.dump({'type':'FeatureCollection','features':feats},open(f'{out}/{k}.json','w'),separators=(',',':'))
   print(k,len(feats),[x['properties']['n'] for x in feats])
